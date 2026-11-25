@@ -1,13 +1,13 @@
 services:
   db:
-    image: 'postgres:latest'
+    image: postgres:18
     restart: always
     environment:
       POSTGRES_DB: db_nis
       POSTGRES_USER: student
       POSTGRES_PASSWORD: admin123
     ports:
-      - '5432:5432'
+      - "5432:5432"
     volumes:
       - postgresData:/var/lib/postgresql
       - ./db:/docker-entrypoint-initdb.d
