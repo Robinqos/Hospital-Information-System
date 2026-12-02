@@ -1,0 +1,46 @@
+<aside class="sidebar">
+
+  <div class="sidebar-brand">
+    <span class="brand-logo">NIS</span>
+    <span class="brand-description">
+      Nemocničný informačný systém
+    </span>
+  </div>
+
+  <nav class="sidebar-navigation" aria-label="Hlavné menu">
+
+    <span class="navigation-title">
+      HLAVNÉ MENU
+    </span>
+
+    @for (item of navigationItems(); track item.path) {
+
+      <a
+        [routerLink]="item.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        class="navigation-link">
+
+        {{ item.label }}
+
+      </a>
+
+    }
+
+  </nav>
+
+  <div class="sidebar-footer">
+
+    <button
+      type="button"
+      class="logout-button"
+      (click)="logout()">
+
+      Odhlásiť sa
+
+    </button>
+
+  </div>
+
+</aside>

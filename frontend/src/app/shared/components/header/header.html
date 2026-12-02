@@ -1,0 +1,49 @@
+<header class="header">
+
+  <div class="header-title">
+    <span class="system-name">
+      Nemocničný informačný systém
+    </span>
+
+    <span class="system-description">
+      Pracovné prostredie
+    </span>
+  </div>
+
+  <div class="user-profile">
+
+    @if (loading()) {
+
+      <span class="profile-message">
+        Načítavanie...
+      </span>
+
+    } @else if (error()) {
+
+      <span class="profile-message">
+        Profil sa nepodarilo načítať.
+      </span>
+
+    } @else if (user()) {
+
+      <div class="user-avatar">
+        {{ initials() }}
+      </div>
+
+      <div class="user-info">
+
+        <span class="user-name">
+          {{ fullName() }}
+        </span>
+
+        <span class="user-role">
+          {{ roleLabel() }}
+        </span>
+
+      </div>
+
+    }
+
+  </div>
+
+</header>

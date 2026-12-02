@@ -1,0 +1,117 @@
+<div class="login-layout">
+
+  <aside class="brand-panel">
+    <div class="brand-content">
+
+      <div class="brand-logo">NIS</div>
+
+      <h1>Nemocničný informačný systém</h1>
+
+      <p>
+        Jednotné pracovné prostredie pre zdravotníkov
+        a pacientov.
+      </p>
+
+    </div>
+
+    <span class="brand-footer">ŠtyriaPlusPes</span>
+  </aside>
+
+  <main class="login-panel">
+
+    <div class="login-card">
+
+      <header class="login-header">
+        <h2>Prihlásenie</h2>
+        <p>Prihláste sa do svojho účtu.</p>
+      </header>
+
+      <form
+        [formGroup]="loginForm"
+        (ngSubmit)="onSubmit()">
+
+        <div class="form-group">
+          <label for="username">
+            Používateľské meno
+          </label>
+
+          <input
+            id="username"
+            type="text"
+            formControlName="username"
+            autocomplete="username"
+            placeholder="Zadajte používateľské meno"
+          />
+
+          @if (
+            loginForm.controls.username.touched &&
+            loginForm.controls.username.invalid
+            ) {
+            <span class="field-error">
+              Zadajte používateľské meno.
+            </span>
+          }
+        </div>
+
+        <div class="form-group">
+
+          <label for="password">Heslo</label>
+
+          <div class="password-field">
+
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="current-password"
+              placeholder="Zadajte heslo"
+            />
+
+            <button
+              type="button"
+              class="password-toggle"
+              (click)="togglePassword()">
+
+              {{ showPassword() ? 'Skryť' : 'Zobraziť' }}
+
+            </button>
+
+          </div>
+
+          @if (
+            loginForm.controls.password.touched &&
+            loginForm.controls.password.invalid
+            ) {
+            <span class="field-error">
+              Zadajte heslo.
+            </span>
+          }
+
+        </div>
+
+        @if (errorMessage()) {
+          <div class="error-message" role="alert">
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <button
+          type="submit"
+          class="login-button"
+          [disabled]="loading()">
+
+          {{ loading() ? 'Prihlasovanie...' : 'Prihlásiť sa' }}
+
+        </button>
+
+      </form>
+
+    </div>
+
+    <footer class="login-footer">
+      Nemocničný informačný systém
+    </footer>
+
+  </main>
+
+</div>

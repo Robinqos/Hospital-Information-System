@@ -1,0 +1,45 @@
+:host {
+  display: block;
+}
+
+.main-layout {
+  display: flex;
+  min-height: 100vh;
+  background: var(--color-background);
+}
+
+app-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--color-sidebar);
+}
+
+.main-container {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+app-header {
+  display: block;
+}
+
+.page-content {
+  flex: 1;
+  padding: var(--spacing-lg);
+}
+
+@media (max-width: 768px) {
+  .main-layout {
+    flex-direction: column;
+  }
+
+  app-sidebar {
+    width: 100%;
+  }
+
+  .page-content {
+    padding: var(--spacing-md);
+  }
+}
