@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { AuthService } from '../../../core/services/auth.service';
 import { NAVIGATION_ITEMS } from '../../../core/config/navigation.config';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-sidebar',
@@ -28,7 +29,17 @@ export class Sidebar {
   });
 
   logout(): void {
-    this.authService.logout();
-    this.router.navigate(['/login']);
+    this.authService.logoutRequest()
+      .pipe(
+        finalize(() => {
+          this.authService.logout();
+          this.router.navigate(['/login']);
+        })
+      )
+      .subscribe({
+        error: () => {
+          console.warn('Logout audit request failed');
+        }
+      });
   }
 }

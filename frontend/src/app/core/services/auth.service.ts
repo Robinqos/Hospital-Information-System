@@ -67,4 +67,11 @@ export class AuthService {
       return null;
     }
   }
+
+  logoutRequest(): Observable<void> {
+    return this.http.post<void>(
+      `${API_URL}/auth/logout`,
+      null
+    );
+  }
 }
