@@ -17,9 +17,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const token = authService.token();
 
   const isApiRequest = req.url.startsWith(`${API_URL}/`);
-  const isLoginRequest = req.url === `${API_URL}/auth/login`;
+  const isPublicAuthRequest =
+    req.url === `${API_URL}/auth/login` ||
+    req.url === `${API_URL}/auth/register`;
 
-  if (!isApiRequest || isLoginRequest || !token) {
+  if (!isApiRequest || isPublicAuthRequest || !token) {
     return next(req);
   }
 

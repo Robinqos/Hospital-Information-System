@@ -13,16 +13,24 @@ import org.springframework.web.server.ResponseStatusException;
 import com.example.nisstyriapluspes.dto.auth.UserResponse;
 import org.springframework.security.core.Authentication;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
+import com.example.nisstyriapluspes.dto.auth.RegisterRequest;
+import com.example.nisstyriapluspes.dto.auth.RegisterResponse;
+import com.example.nisstyriapluspes.service.RegistrationService;
+import org.springframework.http.HttpStatus;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
     private final AuthService authService;
+    private final RegistrationService registrationService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(
+            AuthService authService,
+            RegistrationService registrationService
+    ) {
         this.authService = authService;
+        this.registrationService = registrationService;
     }
 
     @PostMapping("/login")
@@ -53,6 +61,17 @@ public class AuthController {
         authService.logout(authentication.getName());
 
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/register")
+    public ResponseEntity<RegisterResponse> register(
+            @Valid @RequestBody RegisterRequest request
+    ) {
+        RegisterResponse response = registrationService.register(request);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(response);
     }
 
 }

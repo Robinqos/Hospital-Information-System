@@ -1,18 +1,26 @@
 import { Component, inject, signal } from '@angular/core';
+
 import {
   FormBuilder,
   ReactiveFormsModule,
   Validators
 } from '@angular/forms';
+
 import { HttpErrorResponse } from '@angular/common/http';
-import { Router } from '@angular/router';
+
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink
+} from '@angular/router';
+
 import { finalize } from 'rxjs';
 
 import { AuthService } from '../../../core/services/auth.service';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+    imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.scss'
 })
@@ -21,10 +29,14 @@ export class Login {
   private readonly authService = inject(AuthService);
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   readonly loading = signal(false);
   readonly errorMessage = signal('');
   readonly showPassword = signal(false);
+  readonly registrationSuccess = signal(
+    this.route.snapshot.queryParamMap.get('registered') === 'true'
+  );
 
   readonly loginForm = this.fb.nonNullable.group({
     username: ['', Validators.required],
@@ -37,6 +49,7 @@ export class Login {
 
   onSubmit(): void {
 
+    this.registrationSuccess.set(false);
     if (this.loginForm.invalid || this.loading()) {
       this.loginForm.markAllAsTouched();
       return;

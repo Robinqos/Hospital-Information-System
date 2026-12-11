@@ -1,0 +1,193 @@
+<div class="register-layout">
+
+  <aside class="brand-panel">
+
+    <div class="brand-content">
+
+      <div class="brand-logo">NIS</div>
+
+      <h1>Nemocničný informačný systém</h1>
+
+      <p>
+        Vytvorte si účet a získajte prístup
+        k pacientskemu portálu.
+      </p>
+
+    </div>
+
+    <span class="brand-footer">ŠtyriaPlusPes</span>
+
+  </aside>
+
+  <main class="register-panel">
+
+    <div class="register-card">
+
+      <header class="register-header">
+        <h2>Registrácia</h2>
+        <p>Vytvorte si nový účet pacienta.</p>
+      </header>
+
+      <form
+        [formGroup]="registerForm"
+        (ngSubmit)="onSubmit()">
+
+        <div class="form-row">
+
+          <div class="form-group">
+            <label for="firstName">Meno</label>
+
+            <input
+              id="firstName"
+              type="text"
+              formControlName="firstName"
+              autocomplete="given-name"
+              placeholder="Zadajte meno"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="lastName">Priezvisko</label>
+
+            <input
+              id="lastName"
+              type="text"
+              formControlName="lastName"
+              autocomplete="family-name"
+              placeholder="Zadajte priezvisko"
+            />
+          </div>
+
+        </div>
+
+        <div class="form-group">
+          <label for="email">E-mail</label>
+
+          <input
+            id="email"
+            type="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="Zadajte e-mail"
+          />
+
+          @if (
+            registerForm.controls.email.touched &&
+            registerForm.controls.email.invalid
+            ) {
+            <span class="field-error">
+              Zadajte platnú e-mailovú adresu.
+            </span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label for="username">Používateľské meno</label>
+
+          <input
+            id="username"
+            type="text"
+            formControlName="username"
+            autocomplete="username"
+            placeholder="Zadajte používateľské meno"
+          />
+
+          @if (
+            registerForm.controls.username.touched &&
+            registerForm.controls.username.invalid
+            ) {
+            <span class="field-error">
+              Používateľské meno musí mať 3 až 50 znakov.
+            </span>
+          }
+        </div>
+
+        <div class="form-group">
+
+          <label for="password">Heslo</label>
+
+          <div class="password-field">
+
+            <input
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              autocomplete="new-password"
+              placeholder="Zadajte heslo"
+            />
+
+            <button
+              type="button"
+              class="password-toggle"
+              (click)="togglePassword()">
+
+              {{ showPassword() ? 'Skryť' : 'Zobraziť' }}
+
+            </button>
+
+          </div>
+
+          @if (
+            registerForm.controls.password.touched &&
+            registerForm.controls.password.invalid
+            ) {
+            <span class="field-error">
+              Heslo musí mať 8 až 72 znakov.
+            </span>
+          }
+
+        </div>
+
+        <div class="form-group">
+
+          <label for="confirmPassword">
+            Potvrdenie hesla
+          </label>
+
+          <input
+            id="confirmPassword"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="confirmPassword"
+            autocomplete="new-password"
+            placeholder="Zopakujte heslo"
+          />
+
+        </div>
+
+        @if (registerForm.touched && registerForm.invalid) {
+          <span class="field-error validation-message">
+            Vyplňte správne všetky povinné údaje.
+          </span>
+        }
+
+        @if (errorMessage()) {
+          <div class="error-message" role="alert">
+            {{ errorMessage() }}
+          </div>
+        }
+
+        <button
+          type="submit"
+          class="register-button"
+          [disabled]="loading()">
+
+          {{ loading() ? 'Registrácia...' : 'Zaregistrovať sa' }}
+
+        </button>
+
+      </form>
+
+      <div class="login-link">
+        Už máte účet?
+        <a routerLink="/login">Prihlásiť sa</a>
+      </div>
+
+    </div>
+
+    <footer class="register-footer">
+      Nemocničný informačný systém
+    </footer>
+
+  </main>
+
+</div>

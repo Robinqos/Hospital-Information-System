@@ -26,6 +26,12 @@
         <p>Prihláste sa do svojho účtu.</p>
       </header>
 
+      @if (registrationSuccess()) {
+        <div class="success-message" role="status">
+          Registrácia bola úspešná. Teraz sa môžete prihlásiť.
+        </div>
+      }
+
       <form
         [formGroup]="loginForm"
         (ngSubmit)="onSubmit()">
@@ -106,6 +112,11 @@
 
       </form>
 
+    </div>
+
+    <div class="register-link">
+      Nemáte účet?
+      <a routerLink="/register">Zaregistrujte sa</a>
     </div>
 
     <footer class="login-footer">

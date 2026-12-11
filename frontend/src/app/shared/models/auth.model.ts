@@ -24,3 +24,17 @@ export interface UserResponse {
   lastName: string;
   role: Role;
 }
+
+export interface RegisterRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  username: string;
+  password: string;
+}
+
+export interface RegisterResponse {
+  id: number;
+  username: string;
+  role: Role;
+}

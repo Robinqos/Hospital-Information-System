@@ -6,7 +6,9 @@ import { API_URL } from '../config/api.config';
 import {
   LoginRequest,
   LoginResponse,
-  UserResponse
+  UserResponse,
+  RegisterRequest,
+  RegisterResponse
 } from '../../shared/models/auth.model';
 
 @Injectable({
@@ -72,6 +74,13 @@ export class AuthService {
     return this.http.post<void>(
       `${API_URL}/auth/logout`,
       null
+    );
+  }
+
+  register(request: RegisterRequest): Observable<RegisterResponse> {
+    return this.http.post<RegisterResponse>(
+      `${API_URL}/auth/register`,
+      request
     );
   }
 }

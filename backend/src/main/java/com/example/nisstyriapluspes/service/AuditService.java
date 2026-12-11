@@ -39,4 +39,27 @@ public class AuditService {
 
         auditLogRepository.save(auditLog);
     }
+
+    @Transactional
+    public void logInTransaction(
+            AppUser user,
+            AppUser targetUser,
+            AuditAction action,
+            String description,
+            String entityType,
+            Long entityId,
+            boolean success
+    ) {
+        AuditLog auditLog = new AuditLog(
+                user,
+                targetUser,
+                action,
+                description,
+                entityType,
+                entityId,
+                success
+        );
+
+        auditLogRepository.save(auditLog);
+    }
 }
