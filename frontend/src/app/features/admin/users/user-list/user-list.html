@@ -1,0 +1,239 @@
+<div class="page-header">
+  <div>
+    <h1>Správa používateľov</h1>
+    <p>Prehľad a správa používateľských účtov systému.</p>
+  </div>
+
+  <a routerLink="/admin/users/new" class="primary-button">
+    + Nový používateľ
+  </a>
+</div>
+
+@if (success()) {
+  <div class="success-message" role="status">
+    {{ success() }}
+  </div>
+}
+
+@if (actionError()) {
+  <div class="error-message" role="alert">
+    {{ actionError() }}
+  </div>
+}
+
+<section class="table-card">
+
+  <div class="table-header">
+    <h2>Používatelia</h2>
+    <span>Celkový počet: {{ totalElements() }}</span>
+  </div>
+
+  <form class="filters" (ngSubmit)="applyFilters()">
+
+    <div class="filter-field search-field">
+      <label for="search">Vyhľadávanie</label>
+
+      <input
+        id="search"
+        name="search"
+        type="text"
+        placeholder="Meno, priezvisko alebo účet"
+        [ngModel]="filters().search"
+        (ngModelChange)="setSearch($event)"
+        [disabled]="loading()"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label for="role">Rola</label>
+
+      <select
+        id="role"
+        name="role"
+        [ngModel]="filters().role"
+        (ngModelChange)="setRole($event)"
+        [disabled]="loading()"
+      >
+        <option value="">Všetky roly</option>
+
+        @for (role of roles(); track role) {
+          <option [value]="role">
+            {{ roleLabels[role] }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="enabled">Stav účtu</label>
+
+      <select
+        id="enabled"
+        name="enabled"
+        [ngModel]="filters().enabled"
+        (ngModelChange)="setEnabled($event)"
+        [disabled]="loading()"
+      >
+        <option [ngValue]="null">Všetky stavy</option>
+        <option [ngValue]="true">Aktívny</option>
+        <option [ngValue]="false">Neaktívny</option>
+      </select>
+    </div>
+
+    <div class="filter-actions">
+      <button
+        type="submit"
+        class="primary-button"
+        [disabled]="loading() || updatingUserId() !== null"
+      >
+        Vyhľadať
+      </button>
+
+      <button
+        type="button"
+        class="secondary-button"
+        (click)="resetFilters()"
+        [disabled]="loading() || updatingUserId() !== null"
+      >
+        Resetovať
+      </button>
+    </div>
+
+  </form>
+
+  @if (rolesError()) {
+    <div class="message error">
+      {{ rolesError() }}
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="message">
+      Načítavam používateľov...
+    </div>
+  } @else if (error()) {
+    <div class="message error">
+      {{ error() }}
+
+      <button type="button" (click)="loadUsers()">
+        Skúsiť znova
+      </button>
+    </div>
+  } @else {
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+        <tr>
+          <th>Meno a priezvisko</th>
+          <th>Používateľské meno</th>
+          <th>E-mail</th>
+          <th>Rola</th>
+          <th>Stav</th>
+          <th>Akcie</th>
+        </tr>
+        </thead>
+
+        <tbody>
+          @for (user of users(); track user.id) {
+            <tr>
+              <td class="user-name">
+                {{ user.firstName }} {{ user.lastName }}
+              </td>
+
+              <td>{{ user.username }}</td>
+
+              <td>{{ user.email || '—' }}</td>
+
+              <td>{{ roleLabels[user.role] }}</td>
+
+              <td>
+                <span
+                  class="status"
+                  [class.active]="user.enabled"
+                  [class.inactive]="!user.enabled"
+                >
+                  {{ user.enabled ? 'Aktívny' : 'Neaktívny' }}
+                </span>
+              </td>
+
+              <td>
+                <div class="row-actions">
+
+                  <a
+                    class="action-link"
+                    [routerLink]="['/admin/users', user.id, 'edit']"
+                  >
+                    Upraviť
+                  </a>
+
+                  @if (user.username !== currentUsername()) {
+
+                    <button
+                      type="button"
+                      class="status-button"
+                      [class.activate]="!user.enabled"
+                      [class.deactivate]="user.enabled"
+                      [disabled]="updatingUserId() !== null"
+                      (click)="toggleUserStatus(user)"
+                    >
+                      {{ updatingUserId() === user.id
+                      ? 'Ukladám...'
+                      : user.enabled
+                        ? 'Deaktivovať'
+                        : 'Aktivovať' }}
+                    </button>
+
+                  }
+
+                </div>
+              </td>
+
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="empty">
+                Neboli nájdení žiadni používatelia.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pagination">
+
+      <span>
+        Strana
+        {{ totalPages() === 0 ? 0 : filters().page + 1 }}
+        z {{ totalPages() }}
+      </span>
+
+      <div class="pagination-actions">
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="previousPage()"
+          [disabled]="filters().page === 0 ||
+                      loading() ||
+                      updatingUserId() !== null"
+        >
+          Predchádzajúca
+        </button>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="nextPage()"
+          [disabled]="filters().page >= totalPages() - 1 ||
+                      loading() ||
+                      updatingUserId() !== null"
+        >
+          Nasledujúca
+        </button>
+      </div>
+
+    </div>
+
+  }
+</section>

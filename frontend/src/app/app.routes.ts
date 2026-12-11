@@ -2,9 +2,13 @@ import { Routes } from '@angular/router';
 
 import { Login } from './features/auth/login/login';
 import { Register } from './features/auth/register/register';
-import { Dashboard } from './features/dashboard/dashboard';
 import { MainLayout } from './layouts/main-layout/main-layout';
+import { Dashboard } from './features/dashboard/dashboard';
+import { UserForm } from './features/admin/users/user-form/user-form';
 import { authGuard } from './core/guards/auth.guard';
+import { roleGuard } from './core/guards/role.guard';
+
+import { UserList } from './features/admin/users/user-list/user-list';
 
 export const routes: Routes = [
   {
@@ -24,6 +28,46 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         component: Dashboard
+      },
+      {
+        path: 'admin/users',
+        component: UserList,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['ADMIN']
+        }
+      },
+      {
+        path: 'admin/users/new',
+        component: UserForm,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['ADMIN']
+        }
+      },
+      {
+        path: 'admin/users',
+        component: UserList,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['ADMIN']
+        }
+      },
+      {
+        path: 'admin/users/new',
+        component: UserForm,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['ADMIN']
+        }
+      },
+      {
+        path: 'admin/users/:id/edit',
+        component: UserForm,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['ADMIN']
+        }
       },
       {
         path: '',

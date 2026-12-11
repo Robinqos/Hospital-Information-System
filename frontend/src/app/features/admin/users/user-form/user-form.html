@@ -1,0 +1,221 @@
+<div class="page-header">
+  <div>
+    <h1>Nový používateľ</h1>
+    <p>Vytvorenie nového používateľského účtu.</p>
+  </div>
+
+  <a routerLink="/admin/users" class="secondary-button">
+    Späť na zoznam
+  </a>
+</div>
+
+<form [formGroup]="form" (ngSubmit)="submit()">
+
+  <section class="form-card">
+    <div class="section-header">
+      <h2>Osobné údaje</h2>
+      <p>Základné informácie o používateľovi.</p>
+    </div>
+
+    <div class="form-grid">
+
+      <div class="form-field">
+        <label for="firstName">Meno *</label>
+        <input id="firstName" formControlName="firstName" />
+
+        @if (form.controls.firstName.touched &&
+        form.controls.firstName.invalid) {
+          <small class="field-error">Zadajte platné meno.</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="lastName">Priezvisko *</label>
+        <input id="lastName" formControlName="lastName" />
+
+        @if (form.controls.lastName.touched &&
+        form.controls.lastName.invalid) {
+          <small class="field-error">Zadajte platné priezvisko.</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="personalNumber">Rodné číslo</label>
+        <input
+          id="personalNumber"
+          formControlName="personalNumber"
+          maxlength="11"
+        />
+      </div>
+
+      <div class="form-field">
+        <label for="birthDate">Dátum narodenia</label>
+        <input
+          id="birthDate"
+          type="date"
+          formControlName="birthDate"
+        />
+      </div>
+
+    </div>
+  </section>
+
+  <section class="form-card">
+    <div class="section-header">
+      <h2>Kontaktné údaje</h2>
+      <p>Kontaktné informácie používateľa.</p>
+    </div>
+
+    <div class="form-grid">
+
+      <div class="form-field">
+        <label for="email">E-mail *</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+        />
+
+        @if (form.controls.email.touched &&
+        form.controls.email.invalid) {
+          <small class="field-error">Zadajte platný e-mail.</small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="phone">Telefón</label>
+        <input
+          id="phone"
+          type="tel"
+          formControlName="phone"
+          maxlength="30"
+        />
+      </div>
+
+      <div class="form-field full-width">
+        <label for="address">Adresa</label>
+        <textarea
+          id="address"
+          formControlName="address"
+          rows="3"
+        ></textarea>
+      </div>
+
+    </div>
+  </section>
+
+  <section class="form-card">
+    <div class="section-header">
+      <h2>Používateľský účet</h2>
+      <p>Prihlasovacie údaje a prístupové oprávnenia.</p>
+    </div>
+
+    <div class="form-grid">
+
+      <div class="form-field">
+        <label for="username">Používateľské meno *</label>
+
+        <input
+          id="username"
+          formControlName="username"
+          autocomplete="off"
+        />
+
+        @if (form.controls.username.touched &&
+        form.controls.username.invalid) {
+          <small class="field-error">
+            Používateľské meno musí mať 3 až 50 znakov.
+          </small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="password">Heslo *</label>
+
+        <div class="password-wrapper">
+          <input
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="new-password"
+          />
+
+          <button type="button" (click)="togglePassword()">
+            {{ showPassword() ? 'Skryť' : 'Zobraziť' }}
+          </button>
+        </div>
+
+        @if (form.controls.password.touched &&
+        form.controls.password.invalid) {
+          <small class="field-error">
+            Heslo musí mať 8 až 72 znakov.
+          </small>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="role">Používateľská rola *</label>
+
+        <select id="role" formControlName="role">
+          <option value="">
+            {{ rolesLoading() ? 'Načítavam roly...' : 'Vyberte rolu' }}
+          </option>
+
+          @for (role of roles(); track role) {
+            <option [value]="role">
+              {{ roleLabels[role] }}
+            </option>
+          }
+        </select>
+
+        @if (form.controls.role.touched &&
+        form.controls.role.invalid) {
+          <small class="field-error">Vyberte rolu.</small>
+        }
+
+        @if (rolesError()) {
+          <small class="field-error">{{ rolesError() }}</small>
+
+          <button
+            type="button"
+            class="secondary-button"
+            (click)="loadRoles()"
+          >
+            Skúsiť znova
+          </button>
+        }
+      </div>
+
+      <div class="checkbox-field">
+        <label>
+          <input type="checkbox" formControlName="enabled" />
+          Aktívny používateľský účet
+        </label>
+      </div>
+
+    </div>
+  </section>
+
+  @if (error()) {
+    <div class="error-message">
+      {{ error() }}
+    </div>
+  }
+
+  <div class="form-actions">
+
+    <a routerLink="/admin/users" class="secondary-button">
+      Zrušiť
+    </a>
+
+    <button
+      type="submit"
+      class="primary-button"
+      [disabled]="loading() || rolesLoading() || !!rolesError()"
+    >
+      {{ loading() ? 'Ukladám...' : 'Vytvoriť používateľa' }}
+    </button>
+
+  </div>
+
+</form>
