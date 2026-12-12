@@ -1,0 +1,360 @@
+<section class="mkch-browser">
+
+  <div class="browser-toolbar">
+    <div class="mode-tabs" role="tablist" aria-label="Režim prehliadania MKCH-10">
+      <button
+        type="button"
+        role="tab"
+        class="mode-tab"
+        [class.active]="viewMode() === 'tree'"
+        [attr.aria-selected]="viewMode() === 'tree'"
+        (click)="switchMode('tree')"
+      >
+        Strom kapitol MKCH-10 (22)
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="mode-tab"
+        [class.active]="viewMode() === 'search'"
+        [attr.aria-selected]="viewMode() === 'search'"
+        (click)="switchMode('search')"
+      >
+        Vyhľadávanie v číselníku
+      </button>
+    </div>
+
+    <form
+      class="search-controls"
+      [formGroup]="filterForm"
+      (ngSubmit)="onSearchSubmit()"
+    >
+      <div class="control-group search-input-group">
+        <label for="mkch-query">Kód alebo názov diagnózy</label>
+        <input
+          id="mkch-query"
+          type="text"
+          formControlName="query"
+          placeholder="Napr. J06, I10, angína, astma, diabetes..."
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="control-group chapter-select-group">
+        <label for="mkch-chapter">Kapitola MKCH-10</label>
+        <select id="mkch-chapter" formControlName="chapterCode">
+          <option value="">Všetky kapitoly (I. – XXII.)</option>
+          @for (chapter of chapters(); track chapter.code) {
+            <option [value]="chapter.code">
+              {{ chapter.name }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="search-actions-row">
+        <label class="checkbox-label" for="mkch-selectable">
+          <input
+            id="mkch-selectable"
+            type="checkbox"
+            formControlName="selectableOnly"
+          />
+          <span>Iba vyberateľné koncové diagnózy</span>
+        </label>
+
+        <div class="button-pair">
+          <button
+            type="button"
+            class="btn-secondary"
+            (click)="clearSearchFilters()"
+          >
+            Vyčistiť filtre
+          </button>
+          <button
+            type="submit"
+            class="btn-primary"
+            [disabled]="searchLoading()"
+          >
+            Vyhľadať
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (activeDetail(); as detail) {
+    <aside class="detail-banner" aria-label="Detail vybranej položky MKCH-10">
+      <div class="detail-header">
+        <div>
+          <span class="code-badge">{{ detail.diagnosis.code }}</span>
+          <strong>{{ detail.diagnosis.name }}</strong>
+        </div>
+        <button
+          type="button"
+          class="btn-link"
+          (click)="closeDetail()"
+        >
+          Zavrieť detail
+        </button>
+      </div>
+
+      <div class="detail-breadcrumbs">
+        <span class="detail-label">Zaradenie v hierarchii:</span>
+        @for (crumb of detail.breadcrumbs; track crumb.code; let last = $last) {
+          <span class="crumb-chip">
+            <strong>{{ crumb.code }}</strong> {{ crumb.name }}
+          </span>
+          @if (!last) {
+            <span class="crumb-sep">/</span>
+          }
+        }
+      </div>
+
+      <div class="detail-meta">
+        @if (detail.diagnosis.selectable) {
+          <span class="status-badge selectable">
+            Vyberateľná diagnóza – možno priradiť k vyšetreniu pacienta
+          </span>
+        } @else {
+          <span class="status-badge group-only">
+            Skupina / kategória – slúži iba na hierarchické zaradenie, nie ako diagnóza pacienta
+          </span>
+        }
+      </div>
+    </aside>
+  }
+
+  @if (viewMode() === 'tree') {
+    <div class="tree-panel">
+      <nav class="breadcrumb-bar" aria-label="Cesta v strome MKCH-10">
+        <button
+          type="button"
+          class="breadcrumb-btn"
+          [class.current]="treeBreadcrumbs().length === 0"
+          (click)="resetToRootChapters()"
+        >
+          Všetky kapitoly
+        </button>
+
+        @for (crumb of treeBreadcrumbs(); track crumb.code; let idx = $index; let last = $last) {
+          <span class="crumb-arrow" aria-hidden="true">›</span>
+          <button
+            type="button"
+            class="breadcrumb-btn"
+            [class.current]="last"
+            (click)="openTreeNode(crumb, idx)"
+          >
+            {{ crumb.code }} – {{ crumb.name }}
+          </button>
+        }
+      </nav>
+
+      @if (treeLoading()) {
+        <div class="state-box">
+          Načítavam položky číselníka MKCH-10...
+        </div>
+      } @else if (treeItems().length === 0) {
+        <div class="state-box">
+          Táto úroveň neobsahuje žiadne podradené položky.
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="diagnosis-table">
+            <thead>
+              <tr>
+                <th class="col-code">Kód</th>
+                <th>Názov položky v MKCH-10</th>
+                <th class="col-type">Úroveň / použiteľnosť</th>
+                <th class="col-actions">Akcia</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of treeItems(); track item.code) {
+                <tr
+                  [class.row-group]="!item.selectable"
+                  [class.row-selected]="isSelected(item)"
+                  [class.row-highlighted]="activeDetail()?.diagnosis?.code === item.code"
+                >
+                  <td class="col-code">
+                    <span class="code-badge">{{ item.code }}</span>
+                  </td>
+                  <td>
+                    <div class="item-title">{{ item.name }}</div>
+                  </td>
+                  <td class="col-type">
+                    @if (item.selectable) {
+                      <span class="status-badge selectable">
+                        {{ getNodeTypeLabel(item.nodeType) }} • Vyberateľná
+                      </span>
+                    } @else {
+                      <span class="status-badge group-only">
+                        {{ getNodeTypeLabel(item.nodeType) }} • Len zaradenie
+                      </span>
+                    }
+                  </td>
+                  <td class="col-actions">
+                    @if (!item.selectable) {
+                      <button
+                        type="button"
+                        class="btn-secondary btn-sm"
+                        (click)="openTreeNode(item)"
+                      >
+                        Otvoriť skupinu
+                      </button>
+                    } @else {
+                      <div class="action-buttons">
+                        <button
+                          type="button"
+                          class="btn-link btn-sm"
+                          (click)="inspectDiagnosis(item)"
+                        >
+                          Detail
+                        </button>
+
+                        @if (selectionEnabled()) {
+                          <button
+                            type="button"
+                            class="btn-sm"
+                            [class.btn-primary]="!isSelected(item)"
+                            [class.btn-selected]="isSelected(item)"
+                            (click)="toggleDiagnosisSelection(item)"
+                          >
+                            {{ isSelected(item) ? 'Odobrať' : 'Pridať diagnózu' }}
+                          </button>
+                        }
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="search-panel">
+      <div class="results-summary">
+        <span>
+          Nájdených záznamov: <strong>{{ totalElements() }}</strong>
+        </span>
+        @if (totalPages() > 1) {
+          <span>
+            Strana <strong>{{ currentPage() + 1 }}</strong> z <strong>{{ totalPages() }}</strong>
+          </span>
+        }
+      </div>
+
+      @if (searchLoading()) {
+        <div class="state-box">
+          Vyhľadávam diagnózy v databáze MKCH-10...
+        </div>
+      } @else if (searchItems().length === 0) {
+        <div class="state-box">
+          Pre zadané kritériá sa nenašla žiadna diagnóza v MKCH-10. Skúste upraviť hľadaný výraz alebo zrušiť filter kapitoly.
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="diagnosis-table">
+            <thead>
+              <tr>
+                <th class="col-code">Kód</th>
+                <th>Názov diagnózy / skupiny</th>
+                <th class="col-chapter">Kapitola</th>
+                <th class="col-type">Použiteľnosť</th>
+                <th class="col-actions">Akcia</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of searchItems(); track item.code) {
+                <tr
+                  [class.row-group]="!item.selectable"
+                  [class.row-selected]="isSelected(item)"
+                >
+                  <td class="col-code">
+                    <span class="code-badge">{{ item.code }}</span>
+                  </td>
+                  <td>
+                    <div class="item-title">{{ item.name }}</div>
+                  </td>
+                  <td class="col-chapter">
+                    <span class="chapter-tag" [title]="item.chapterName">
+                      {{ item.chapterCode }}
+                    </span>
+                  </td>
+                  <td class="col-type">
+                    @if (item.selectable) {
+                      <span class="status-badge selectable">
+                        Vyberateľná diagnóza
+                      </span>
+                    } @else {
+                      <span class="status-badge group-only">
+                        {{ getNodeTypeLabel(item.nodeType) }} (skupina)
+                      </span>
+                    }
+                  </td>
+                  <td class="col-actions">
+                    <div class="action-buttons">
+                      <button
+                        type="button"
+                        class="btn-secondary btn-sm"
+                        (click)="openInTreeFromSearch(item)"
+                      >
+                        {{ item.selectable ? 'V strome' : 'Otvoriť skupinu' }}
+                      </button>
+
+                      @if (item.selectable && selectionEnabled()) {
+                        <button
+                          type="button"
+                          class="btn-sm"
+                          [class.btn-primary]="!isSelected(item)"
+                          [class.btn-selected]="isSelected(item)"
+                          (click)="toggleDiagnosisSelection(item)"
+                        >
+                          {{ isSelected(item) ? 'Odobrať' : 'Pridať diagnózu' }}
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (totalPages() > 1) {
+          <div class="pagination-bar">
+            <button
+              type="button"
+              class="btn-secondary btn-sm"
+              [disabled]="currentPage() === 0 || searchLoading()"
+              (click)="goToPage(currentPage() - 1)"
+            >
+              ← Predchádzajúca
+            </button>
+
+            <span class="page-indicator">
+              Strana {{ currentPage() + 1 }} z {{ totalPages() }}
+            </span>
+
+            <button
+              type="button"
+              class="btn-secondary btn-sm"
+              [disabled]="currentPage() + 1 >= totalPages() || searchLoading()"
+              (click)="goToPage(currentPage() + 1)"
+            >
+              Nasledujúca →
+            </button>
+          </div>
+        }
+      }
+    </div>
+  }
+
+</section>
