@@ -1,0 +1,146 @@
+<div class="exam-form-page">
+
+  <header class="page-header">
+    <div>
+      <h1>
+        {{ isEditMode() ? 'Úprava záznamu o vyšetrení' : 'Nový záznam o vyšetrení' }}
+      </h1>
+      <p>
+        Autor záznamu a čas vyšetrenia sa automaticky doplnia z vášho prihláseného lekárskeho účtu.
+      </p>
+    </div>
+
+    @if (patientId(); as pid) {
+      <a [routerLink]="['/patients', pid]" class="btn-secondary">
+        Späť do karty pacienta
+      </a>
+    } @else {
+      <a routerLink="/examinations" class="btn-secondary">
+        Späť na vyšetrenia
+      </a>
+    }
+  </header>
+
+  @if (patient(); as p) {
+    <section class="patient-context-bar" aria-label="Kontext vyšetrovaného pacienta">
+      <div class="context-main">
+        <div>
+          <span class="context-label">Pacient:</span>
+          <strong>{{ p.firstName }} {{ p.lastName }}</strong>
+          <span class="record-badge">{{ p.recordNumber }}</span>
+        </div>
+        <div class="context-details">
+          @if (p.personalNumber) {
+            <span>RČ: <strong>{{ p.personalNumber }}</strong></span>
+          }
+          @if (p.insuranceCompany) {
+            <span>Poisťovňa: <strong>{{ p.insuranceCompany }}</strong></span>
+          }
+        </div>
+      </div>
+
+      <div class="context-allergy" [class.warning]="!!p.allergies">
+        @if (p.allergies) {
+          <strong>Alergie pacienta:</strong> {{ p.allergies }}
+        } @else {
+          <strong>Alergie pacienta:</strong> Bez evidovaných alergií
+        }
+      </div>
+    </section>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="card state-box">Načítavam údaje vyšetrenia...</div>
+  } @else {
+    <form class="card clinical-form" [formGroup]="form" (ngSubmit)="onSubmit()">
+      <h2>Klinický zápis</h2>
+
+      <div class="field-group">
+        <label for="exam-description">Subjektívne ťažkosti a anamnéza (popis)</label>
+        <textarea
+          id="exam-description"
+          rows="4"
+          formControlName="description"
+          placeholder="Popíšte ťažkosti pacienta, trvanie príznakov a anamnézu..."
+        ></textarea>
+      </div>
+
+      <div class="field-group">
+        <label for="exam-finding">Objektívny nález, záver a odporúčanie</label>
+        <textarea
+          id="exam-finding"
+          rows="4"
+          formControlName="finding"
+          placeholder="Objektívny klinický nález, terapeutický plán a odporúčania..."
+        ></textarea>
+      </div>
+
+      <div class="field-group status-group">
+        <label for="exam-status">Stav záznamu vyšetrenia *</label>
+        <select id="exam-status" formControlName="status">
+          <option value="OPEN">Otvorené (rozpracovaný záznam – možno neskôr doplniť)</option>
+          <option value="CLOSED">Uzavreté (definitívne ukončené vyšetrenie)</option>
+        </select>
+      </div>
+
+      <div class="diagnoses-box">
+        <div class="diagnoses-header">
+          <h3>Stanovené diagnózy MKCH-10 * ({{ selectedDiagnoses().length }})</h3>
+          <span>Vyberte koncové diagnózy zo stromu alebo vyhľadávania nižšie.</span>
+        </div>
+
+        @if (selectedDiagnoses().length === 0) {
+          <div class="empty-diag">
+            Zatiaľ nie je priradená žiadna diagnóza. Kliknite na „Pridať diagnózu“ v číselníku MKCH-10 nižšie.
+          </div>
+        } @else {
+          <ul class="selected-list">
+            @for (diag of selectedDiagnoses(); track diag.code) {
+              <li class="selected-item">
+                <div>
+                  <span class="diag-code">{{ diag.code }}</span>
+                  <strong>{{ diag.name }}</strong>
+                </div>
+                <button
+                  type="button"
+                  class="btn-remove"
+                  (click)="removeDiagnosis(diag)"
+                >
+                  Odobrať
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <div class="form-actions">
+        @if (patientId(); as pid) {
+          <a [routerLink]="['/patients', pid]" class="btn-secondary">
+            Zrušiť
+          </a>
+        }
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Ukladám záznam...' : (isEditMode() ? 'Uložiť zmeny vyšetrenia' : 'Uložiť záznam o vyšetrení') }}
+        </button>
+      </div>
+    </form>
+
+    <section class="mkch-picker-section">
+      <h2>Výber diagnózy z číselníka MKCH-10</h2>
+      <app-mkch10-browser
+        [selectionEnabled]="true"
+        [selectedDiagnoses]="selectedDiagnoses()"
+        (diagnosisAdded)="addDiagnosis($event)"
+        (diagnosisRemoved)="removeDiagnosis($event)"
+      />
+    </section>
+  }
+
+</div>

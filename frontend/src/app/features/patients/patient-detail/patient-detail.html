@@ -1,0 +1,194 @@
+<div class="patient-detail-page">
+
+  @if (loadingPatient()) {
+    <div class="card state-box">Načítavam kartu pacienta...</div>
+  } @else if (patientError()) {
+    <div class="alert-error" role="alert">
+      <span>{{ patientError() }}</span>
+      <a routerLink="/patients" class="btn-secondary btn-sm">Späť do kartotéky</a>
+    </div>
+  } @else if (patient(); as p) {
+
+    <header class="page-header">
+      <div>
+        <div class="title-row">
+          <h1>{{ p.firstName }} {{ p.lastName }}</h1>
+          <span class="record-badge">{{ p.recordNumber }}</span>
+        </div>
+        <p>
+          Zdravotná karta založená {{ p.recordCreatedAt | date:'dd.MM.yyyy HH:mm' }}
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <a routerLink="/patients" class="btn-secondary">
+          Späť do kartotéky
+        </a>
+        <a [routerLink]="['/patients', p.id, 'edit']" class="btn-secondary">
+          Upraviť kartu
+        </a>
+        @if (isDoctor()) {
+          <a
+            [routerLink]="['/patients', p.id, 'examinations', 'new']"
+            class="btn-primary"
+          >
+            + Nové vyšetrenie
+          </a>
+        }
+      </div>
+    </header>
+
+    <div
+      class="allergy-banner"
+      [class.has-allergy]="!!p.allergies"
+      role="region"
+      aria-label="Alergie pacienta"
+    >
+      @if (p.allergies) {
+        <strong>Alergie a kontraindikácie:</strong>
+        <span>{{ p.allergies }}</span>
+      } @else {
+        <strong>Alergie:</strong>
+        <span>Bez evidovaných alergií v zdravotnej karte.</span>
+      }
+    </div>
+
+    <section class="card info-card">
+      <h2>Základné údaje pacienta</h2>
+      <div class="info-grid">
+        <div>
+          <span class="info-label">Rodné číslo</span>
+          <span class="info-value">{{ p.personalNumber || 'Neuvedené' }}</span>
+        </div>
+        <div>
+          <span class="info-label">Dátum narodenia</span>
+          <span class="info-value">
+            {{ p.birthDate ? (p.birthDate | date:'dd.MM.yyyy') : 'Neuvedený' }}
+          </span>
+        </div>
+        <div>
+          <span class="info-label">Zdravotná poisťovňa</span>
+          <span class="info-value">{{ p.insuranceCompany || 'Neuvedená' }}</span>
+        </div>
+        <div>
+          <span class="info-label">Hlavný ošetrujúci lekár</span>
+          <span class="info-value">{{ p.primaryDoctorName || 'Nepriradený' }}</span>
+        </div>
+        <div>
+          <span class="info-label">Telefón</span>
+          <span class="info-value">{{ p.phone || 'Neuvedený' }}</span>
+        </div>
+        <div>
+          <span class="info-label">E-mail</span>
+          <span class="info-value">{{ p.email || 'Neuvedený' }}</span>
+        </div>
+        <div class="full-span">
+          <span class="info-label">Adresa</span>
+          <span class="info-value">{{ p.address || 'Neuvedená' }}</span>
+        </div>
+        @if (p.recordNote) {
+          <div class="full-span">
+            <span class="info-label">Poznámka v karte</span>
+            <span class="info-value">{{ p.recordNote }}</span>
+          </div>
+        }
+      </div>
+    </section>
+
+    @if (canViewExaminations()) {
+      <section class="card exams-section">
+        <div class="section-header">
+          <div>
+            <h2>Záznamy o vyšetreniach ({{ examinations().length }})</h2>
+            <p>Chronologický prehľad klinických vyšetrení a stanovených diagnóz MKCH-10.</p>
+          </div>
+
+          @if (isDoctor()) {
+            <a
+              [routerLink]="['/patients', p.id, 'examinations', 'new']"
+              class="btn-primary btn-sm"
+            >
+              + Pridať vyšetrenie
+            </a>
+          }
+        </div>
+
+        @if (examinationsError()) {
+          <div class="alert-error">{{ examinationsError() }}</div>
+        }
+
+        @if (loadingExaminations()) {
+          <div class="state-box">Načítavam záznamy o vyšetreniach...</div>
+        } @else if (examinations().length === 0) {
+          <div class="state-box">
+            Pacient zatiaľ nemá zaznamenané žiadne klinické vyšetrenie.
+          </div>
+        } @else {
+          <div class="exam-list">
+            @for (exam of examinations(); track exam.id) {
+              <article class="exam-card">
+                <div class="exam-top">
+                  <div class="exam-meta">
+                    <strong>{{ exam.examinedAt | date:'dd.MM.yyyy HH:mm' }}</strong>
+                    <span class="meta-sep">•</span>
+                    <span>Lekár: <strong>{{ exam.doctorName }}</strong></span>
+                    @if (exam.clinicName) {
+                      <span class="meta-sep">•</span>
+                      <span class="muted">{{ exam.clinicName }}</span>
+                    }
+                  </div>
+
+                  <div class="exam-right">
+                    <span
+                      class="status-pill"
+                      [class.open]="exam.status === 'OPEN'"
+                      [class.closed]="exam.status === 'CLOSED'"
+                    >
+                      {{ statusLabels[exam.status] }}
+                    </span>
+
+                    @if (isDoctor() && exam.status === 'OPEN') {
+                      <a
+                        [routerLink]="['/examinations', exam.id, 'edit']"
+                        class="btn-secondary btn-sm"
+                      >
+                        Upraviť / Uzavrieť
+                      </a>
+                    }
+                  </div>
+                </div>
+
+                @if (exam.description) {
+                  <div class="exam-block">
+                    <span class="block-label">Popis ťažkostí / anamnéza:</span>
+                    <p>{{ exam.description }}</p>
+                  </div>
+                }
+
+                @if (exam.finding) {
+                  <div class="exam-block">
+                    <span class="block-label">Objektívny nález a záver:</span>
+                    <p>{{ exam.finding }}</p>
+                  </div>
+                }
+
+                <div class="exam-diagnoses">
+                  <span class="block-label">Diagnózy MKCH-10:</span>
+                  <div class="diag-chips">
+                    @for (diag of exam.diagnoses; track diag.code) {
+                      <span class="diag-chip">
+                        <strong>{{ diag.code }}</strong> – {{ diag.name }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        }
+      </section>
+    }
+
+  }
+
+</div>

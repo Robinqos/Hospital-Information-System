@@ -1,0 +1,147 @@
+<div class="patient-form-page">
+
+  <header class="page-header">
+    <div>
+      <h1>
+        {{ isEditMode() ? 'Úprava karty pacienta' : 'Registrácia nového pacienta' }}
+      </h1>
+      <p>
+        {{
+          isEditMode()
+            ? 'Aktualizujte osobné údaje, alergie a poznámku v zdravotnej karte.'
+            : 'Vytvorením záznamu systém automaticky pridelí unikátne číslo zdravotnej karty.'
+        }}
+      </p>
+    </div>
+
+    <a
+      [routerLink]="isEditMode() ? ['/patients', patientId()] : ['/patients']"
+      class="btn-secondary"
+    >
+      Späť
+    </a>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="alert-error" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="form-card state-box">Načítavam údaje pacienta...</div>
+  } @else {
+    <form class="form-card" [formGroup]="form" (ngSubmit)="onSubmit()">
+
+      <div class="form-grid">
+        <div class="field-group">
+          <label for="firstName">Meno *</label>
+          <input id="firstName" type="text" formControlName="firstName" />
+          @if (form.controls.firstName.touched && form.controls.firstName.invalid) {
+            <span class="field-error">Meno pacienta je povinné (max. 100 znakov).</span>
+          }
+        </div>
+
+        <div class="field-group">
+          <label for="lastName">Priezvisko *</label>
+          <input id="lastName" type="text" formControlName="lastName" />
+          @if (form.controls.lastName.touched && form.controls.lastName.invalid) {
+            <span class="field-error">Priezvisko pacienta je povinné (max. 100 znakov).</span>
+          }
+        </div>
+
+        <div class="field-group">
+          <label for="personalNumber">Rodné číslo</label>
+          <input
+            id="personalNumber"
+            type="text"
+            formControlName="personalNumber"
+            placeholder="Napr. 855412/0001 (iba fiktívne údaje)"
+          />
+          @if (form.controls.personalNumber.touched && form.controls.personalNumber.invalid) {
+            <span class="field-error">Rodné číslo môže mať najviac 11 znakov.</span>
+          }
+        </div>
+
+        <div class="field-group">
+          <label for="birthDate">Dátum narodenia</label>
+          <input id="birthDate" type="date" formControlName="birthDate" />
+        </div>
+
+        <div class="field-group">
+          <label for="insuranceCompany">Zdravotná poisťovňa</label>
+          <select id="insuranceCompany" formControlName="insuranceCompany">
+            <option value="">-- Neuvedená --</option>
+            <option value="VšZP">Všeobecná zdravotná poisťovňa (VšZP)</option>
+            <option value="Dôvera">Dôvera zdravotná poisťovňa</option>
+            <option value="Union">Union zdravotná poisťovňa</option>
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="primaryDoctorId">Hlavný ošetrujúci lekár</label>
+          <select id="primaryDoctorId" formControlName="primaryDoctorId">
+            <option value="">-- Nepriradený --</option>
+            @for (doc of doctorOptions(); track doc.id) {
+              <option [value]="doc.id">
+                {{ doc.fullName }} ({{ doc.clinicName || doc.position }})
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="field-group">
+          <label for="phone">Telefón</label>
+          <input id="phone" type="text" formControlName="phone" placeholder="+421..." />
+        </div>
+
+        <div class="field-group">
+          <label for="email">E-mail</label>
+          <input id="email" type="email" formControlName="email" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <span class="field-error">Zadajte platnú e-mailovú adresu.</span>
+          }
+        </div>
+
+        <div class="field-group full-width">
+          <label for="address">Adresa bydliska</label>
+          <input id="address" type="text" formControlName="address" />
+        </div>
+
+        <div class="field-group full-width">
+          <label for="allergies">Alergie a kontraindikácie</label>
+          <textarea
+            id="allergies"
+            rows="2"
+            formControlName="allergies"
+            placeholder="Napr. penicilín, peľ tráv, NSAID..."
+          ></textarea>
+        </div>
+
+        <div class="field-group full-width">
+          <label for="recordNote">Poznámka v karte pacienta</label>
+          <textarea
+            id="recordNote"
+            rows="3"
+            formControlName="recordNote"
+            placeholder="Dôležité administratívne alebo anamnestické poznámky k pacientovi..."
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <a
+          [routerLink]="isEditMode() ? ['/patients', patientId()] : ['/patients']"
+          class="btn-secondary"
+        >
+          Zrušiť
+        </a>
+        <button type="submit" class="btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Ukladám...' : (isEditMode() ? 'Uložiť zmeny' : 'Vytvoriť kartu pacienta') }}
+        </button>
+      </div>
+
+    </form>
+  }
+
+</div>

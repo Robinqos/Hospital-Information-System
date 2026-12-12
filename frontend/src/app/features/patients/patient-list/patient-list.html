@@ -1,0 +1,142 @@
+<div class="patients-page">
+
+  <header class="page-header">
+    <div>
+      <h1>Kartotéka pacientov</h1>
+      <p>Vyhľadávanie pacientov a prístup k zdravotným kartám.</p>
+    </div>
+
+    <a routerLink="/patients/new" class="btn-primary link-button">
+      + Registrovať pacienta
+    </a>
+  </header>
+
+  <section class="table-card">
+    <div class="card-top">
+      <h2>Register pacientov</h2>
+      <span>Celkový počet: <strong>{{ totalElements() }}</strong></span>
+    </div>
+
+    <form class="filter-bar" [formGroup]="searchForm" (ngSubmit)="onSearch()">
+      <div class="field-group">
+        <label for="patient-search">Vyhľadávanie v kartotéke</label>
+        <input
+          id="patient-search"
+          type="text"
+          formControlName="search"
+          placeholder="Meno, priezvisko, rodné číslo alebo číslo karty (napr. KAR-000001)"
+        />
+      </div>
+
+      <div class="filter-buttons">
+        <button type="submit" class="btn-primary" [disabled]="loading()">
+          Vyhľadať
+        </button>
+        <button
+          type="button"
+          class="btn-secondary"
+          [disabled]="loading()"
+          (click)="resetSearch()"
+        >
+          Resetovať
+        </button>
+      </div>
+    </form>
+
+    @if (errorMessage()) {
+      <div class="alert-error" role="alert">
+        <span>{{ errorMessage() }}</span>
+        <button type="button" class="btn-secondary btn-sm" (click)="loadPatients()">
+          Skúsiť znova
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="state-box">Načítavam register pacientov...</div>
+    } @else if (patients().length === 0) {
+      <div class="state-box">
+        V kartotéke sa nenašli žiadni pacienti pre zadané kritériá.
+      </div>
+    } @else {
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Číslo karty</th>
+              <th>Meno a priezvisko</th>
+              <th>Rodné číslo / narodenie</th>
+              <th>Poisťovňa</th>
+              <th>Alergie</th>
+              <th>Hlavný lekár</th>
+              <th class="col-actions">Akcia</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (patient of patients(); track patient.id) {
+              <tr>
+                <td>
+                  <span class="record-badge">{{ patient.recordNumber }}</span>
+                </td>
+                <td class="patient-name">
+                  {{ patient.firstName }} {{ patient.lastName }}
+                </td>
+                <td>
+                  @if (patient.personalNumber) {
+                    <div>{{ patient.personalNumber }}</div>
+                  }
+                  @if (patient.birthDate) {
+                    <small class="muted">{{ patient.birthDate | date:'dd.MM.yyyy' }}</small>
+                  }
+                  @if (!patient.personalNumber && !patient.birthDate) {
+                    <span class="muted">Neuvedené</span>
+                  }
+                </td>
+                <td>{{ patient.insuranceCompany || 'Neuvedená' }}</td>
+                <td>
+                  @if (patient.allergies) {
+                    <span class="allergy-chip">{{ patient.allergies }}</span>
+                  } @else {
+                    <span class="muted">Bez záznamu</span>
+                  }
+                </td>
+                <td>{{ patient.primaryDoctorName || 'Nepriradený' }}</td>
+                <td class="col-actions">
+                  <a
+                    [routerLink]="['/patients', patient.id]"
+                    class="btn-primary btn-sm link-button"
+                  >
+                    Otvoriť kartu
+                  </a>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (totalPages() > 1) {
+        <div class="pagination-bar">
+          <button
+            type="button"
+            class="btn-secondary btn-sm"
+            [disabled]="currentPage() === 0 || loading()"
+            (click)="goToPage(currentPage() - 1)"
+          >
+            ← Predchádzajúca
+          </button>
+          <span>Strana {{ currentPage() + 1 }} z {{ totalPages() }}</span>
+          <button
+            type="button"
+            class="btn-secondary btn-sm"
+            [disabled]="currentPage() + 1 >= totalPages() || loading()"
+            (click)="goToPage(currentPage() + 1)"
+          >
+            Nasledujúca →
+          </button>
+        </div>
+      }
+    }
+  </section>
+
+</div>

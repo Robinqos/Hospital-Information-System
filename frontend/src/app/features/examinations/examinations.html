@@ -1,0 +1,198 @@
+<div class="examinations-page">
+
+  <header class="page-header">
+    <div>
+      <h1>Vyšetrenia a diagnózy MKCH-10</h1>
+      <p>
+        Prehľad klinických záznamov o vyšetreniach pacientov a kompletný číselník chorôb MKCH-10.
+      </p>
+    </div>
+
+    @if (isDoctor()) {
+      <a routerLink="/patients" class="btn-primary">
+        + Nové vyšetrenie (vybrať pacienta)
+      </a>
+    }
+  </header>
+
+  <div class="section-tabs" role="tablist" aria-label="Sekcie modulu vyšetrení">
+    <button
+      type="button"
+      role="tab"
+      class="section-tab"
+      [class.active]="activeTab() === 'records'"
+      [attr.aria-selected]="activeTab() === 'records'"
+      (click)="switchTab('records')"
+    >
+      Záznamy o vyšetreniach
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="section-tab"
+      [class.active]="activeTab() === 'catalogue'"
+      [attr.aria-selected]="activeTab() === 'catalogue'"
+      (click)="switchTab('catalogue')"
+    >
+      Číselník diagnóz MKCH-10 (22 kapitol)
+    </button>
+  </div>
+
+  @if (activeTab() === 'records') {
+    <section class="table-card">
+      <div class="card-top">
+        <h2>Evidencia vyšetrení</h2>
+        <span>Celkový počet: <strong>{{ totalElements() }}</strong></span>
+      </div>
+
+      <form class="filter-bar" [formGroup]="filterForm" (ngSubmit)="onSearch()">
+        <div class="field-group search-field">
+          <label for="exam-search">Vyhľadávanie</label>
+          <input
+            id="exam-search"
+            type="text"
+            formControlName="search"
+            placeholder="Pacient, číslo karty, lekár alebo kód/názov diagnózy MKCH-10..."
+          />
+        </div>
+
+        <div class="field-group status-field">
+          <label for="exam-status-filter">Stav záznamu</label>
+          <select id="exam-status-filter" formControlName="status">
+            <option value="">Všetky stavy</option>
+            <option value="OPEN">Otvorené</option>
+            <option value="CLOSED">Uzavreté</option>
+          </select>
+        </div>
+
+        <div class="filter-buttons">
+          <button type="submit" class="btn-primary" [disabled]="loading()">
+            Filtrovať
+          </button>
+          <button
+            type="button"
+            class="btn-secondary"
+            [disabled]="loading()"
+            (click)="resetFilters()"
+          >
+            Resetovať
+          </button>
+        </div>
+      </form>
+
+      @if (errorMessage()) {
+        <div class="alert-error" role="alert">
+          <span>{{ errorMessage() }}</span>
+          <button type="button" class="btn-secondary btn-sm" (click)="loadExaminations()">
+            Skúsiť znova
+          </button>
+        </div>
+      }
+
+      @if (loading()) {
+        <div class="state-box">Načítavam záznamy o vyšetreniach...</div>
+      } @else if (examinations().length === 0) {
+        <div class="state-box">
+          Nenašli sa žiadne záznamy o vyšetreniach pre zadané filtre.
+        </div>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Dátum a čas</th>
+                <th>Pacient</th>
+                <th>Lekár</th>
+                <th>Stanovené diagnózy MKCH-10</th>
+                <th>Stav</th>
+                <th class="col-actions">Akcia</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (exam of examinations(); track exam.id) {
+                <tr>
+                  <td class="nowrap">
+                    {{ exam.examinedAt | date:'dd.MM.yyyy HH:mm' }}
+                  </td>
+                  <td>
+                    <div class="patient-cell">
+                      <strong>{{ exam.patientFirstName }} {{ exam.patientLastName }}</strong>
+                      <span class="record-badge">{{ exam.recordNumber }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div>{{ exam.doctorName }}</div>
+                    @if (exam.clinicName) {
+                      <small class="muted">{{ exam.clinicName }}</small>
+                    }
+                  </td>
+                  <td>
+                    <div class="diag-list">
+                      @for (diag of exam.diagnoses; track diag.code) {
+                        <span class="diag-badge" [title]="diag.name">
+                          <strong>{{ diag.code }}</strong> {{ diag.name }}
+                        </span>
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    <span
+                      class="status-pill"
+                      [class.open]="exam.status === 'OPEN'"
+                      [class.closed]="exam.status === 'CLOSED'"
+                    >
+                      {{ statusLabels[exam.status] }}
+                    </span>
+                  </td>
+                  <td class="col-actions">
+                    <div class="row-actions">
+                      <a
+                        [routerLink]="['/patients', exam.patientId]"
+                        class="btn-secondary btn-sm"
+                      >
+                        Karta pacienta
+                      </a>
+                      @if (isDoctor() && exam.status === 'OPEN') {
+                        <a
+                          [routerLink]="['/examinations', exam.id, 'edit']"
+                          class="btn-primary btn-sm"
+                        >
+                          Upraviť
+                        </a>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (totalPages() > 1) {
+          <div class="pagination-bar">
+            <button
+              type="button"
+              class="btn-secondary btn-sm"
+              [disabled]="currentPage() === 0 || loading()"
+              (click)="goToPage(currentPage() - 1)"
+            >
+              ← Predchádzajúca
+            </button>
+            <span>Strana {{ currentPage() + 1 }} z {{ totalPages() }}</span>
+            <button
+              type="button"
+              class="btn-secondary btn-sm"
+              [disabled]="currentPage() + 1 >= totalPages() || loading()"
+              (click)="goToPage(currentPage() + 1)"
+            >
+              Nasledujúca →
+            </button>
+          </div>
+        }
+      }
+    </section>
+  } @else {
+    <app-mkch10-browser [selectionEnabled]="false" />
+  }
+
+</div>

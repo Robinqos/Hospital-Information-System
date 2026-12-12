@@ -5,10 +5,14 @@ import { Register } from './features/auth/register/register';
 import { MainLayout } from './layouts/main-layout/main-layout';
 import { Dashboard } from './features/dashboard/dashboard';
 import { UserForm } from './features/admin/users/user-form/user-form';
+import { UserList } from './features/admin/users/user-list/user-list';
+import { PatientList } from './features/patients/patient-list/patient-list';
+import { PatientForm } from './features/patients/patient-form/patient-form';
+import { PatientDetail } from './features/patients/patient-detail/patient-detail';
+import { Examinations } from './features/examinations/examinations';
+import { ExaminationForm } from './features/examinations/examination-form/examination-form';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
-
-import { UserList } from './features/admin/users/user-list/user-list';
 
 export const routes: Routes = [
   {
@@ -46,27 +50,67 @@ export const routes: Routes = [
         }
       },
       {
-        path: 'admin/users',
-        component: UserList,
-        canActivate: [roleGuard],
-        data: {
-          roles: ['ADMIN']
-        }
-      },
-      {
-        path: 'admin/users/new',
-        component: UserForm,
-        canActivate: [roleGuard],
-        data: {
-          roles: ['ADMIN']
-        }
-      },
-      {
         path: 'admin/users/:id/edit',
         component: UserForm,
         canActivate: [roleGuard],
         data: {
           roles: ['ADMIN']
+        }
+      },
+      {
+        path: 'patients',
+        component: PatientList,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['DOCTOR', 'NURSE', 'RECEPTIONIST']
+        }
+      },
+      {
+        path: 'patients/new',
+        component: PatientForm,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['DOCTOR', 'NURSE', 'RECEPTIONIST']
+        }
+      },
+      {
+        path: 'patients/:id',
+        component: PatientDetail,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['DOCTOR', 'NURSE', 'RECEPTIONIST']
+        }
+      },
+      {
+        path: 'patients/:id/edit',
+        component: PatientForm,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['DOCTOR', 'NURSE', 'RECEPTIONIST']
+        }
+      },
+      {
+        path: 'patients/:patientId/examinations/new',
+        component: ExaminationForm,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['DOCTOR']
+        }
+      },
+      {
+        path: 'examinations',
+        component: Examinations,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['DOCTOR', 'NURSE']
+        }
+      },
+      {
+        path: 'examinations/:id/edit',
+        component: ExaminationForm,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['DOCTOR']
         }
       },
       {
