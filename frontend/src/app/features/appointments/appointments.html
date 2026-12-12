@@ -64,9 +64,8 @@
         <strong>{{ item.startsAt | date:'HH:mm' }} – {{ item.endsAt | date:'HH:mm' }}</strong>
         @if (role() !== 'PATIENT') { <p>{{ item.patientName }}</p> }
         <p>{{ item.doctorName }} · {{ item.clinicName }}</p>
-        @if (item.cancelled) { <strong>Zrušený</strong> }
       </div>
-      @if (canManage && !item.cancelled) {
+      @if (canManage) {
         <div class="toolbar">
           <button type="button" [disabled]="saving()" (click)="openForm(item)">Upraviť</button>
           <button type="button" [disabled]="saving()" (click)="cancel(item)">Zrušiť termín</button>

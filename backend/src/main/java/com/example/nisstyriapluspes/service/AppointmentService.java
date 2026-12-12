@@ -57,7 +57,7 @@ public class AppointmentService {
                 JOIN person pp ON pp.id = p.person_id
                 JOIN employee d ON d.id = a.doctor_id JOIN person dp ON dp.id = d.person_id
                 JOIN clinic c ON c.id = a.clinic_id
-                WHERE a.starts_at < ? AND a.ends_at > ?
+                WHERE NOT a.cancelled AND a.starts_at < ? AND a.ends_at > ?
                 """;
         List<Object> args = new ArrayList<>();
         args.add(to);
