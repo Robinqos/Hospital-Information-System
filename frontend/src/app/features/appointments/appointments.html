@@ -1,0 +1,79 @@
+﻿<h1>{{ role() === 'PATIENT' ? 'Moje termíny' : 'Diár termínov' }}</h1>
+
+<section class="toolbar" aria-label="Výber dňa">
+  <button type="button" (click)="changeDay(-1)" [disabled]="!day">Predošlý deň</button>
+  <label>Dátum <input type="date" [(ngModel)]="day" (ngModelChange)="loadDiary()"></label>
+  <button type="button" (click)="changeDay(1)" [disabled]="!day">Nasledujúci deň</button>
+  @if (canManage) {
+    <label>Lekár
+      <select [(ngModel)]="doctorFilter">
+        <option [ngValue]="0">Všetci dostupní lekári</option>
+        @for (doctor of doctors(); track doctor.id) {
+          <option [ngValue]="doctor.id">{{ doctor.name }} · {{ doctor.clinicName }}</option>
+        }
+      </select>
+    </label>
+    <button class="primary" type="button" [disabled]="!day || !doctors().length || saving()" (click)="openForm()">
+      Nový termín
+    </button>
+  }
+</section>
+
+@if (doctorError()) { <p role="alert">{{ doctorError() }}</p> }
+@if (diaryError()) { <p role="alert">{{ diaryError() }}</p> }
+@if (formOpen) {
+  <form class="card" (ngSubmit)="save()">
+    <h2>{{ editingId === null ? 'Nový termín' : 'Úprava termínu' }}</h2>
+    <fieldset [disabled]="saving()">
+      <label>Vyhľadať pacienta podľa mena
+        <input name="search" [(ngModel)]="search" (ngModelChange)="findPatients()">
+      </label>
+      @if (searchMessage()) { <p role="status">{{ searchMessage() }}</p> }
+      @if (selectedPatient(); as patient) { <p>Vybraný pacient: <strong>{{ patient.name }}</strong></p> }
+      @for (patient of results(); track patient.id) {
+        <button type="button" (click)="selectedPatient.set({ id: patient.id, name: patient.firstName + ' ' + patient.lastName }); results.set([])">
+          {{ patient.firstName }} {{ patient.lastName }}
+          @if (patient.birthDate) { · {{ patient.birthDate | date:'d. M. yyyy' }} }
+        </button>
+      }
+      <label>Lekár
+        <select name="doctor" [(ngModel)]="doctorId">
+          <option [ngValue]="0">Vyberte lekára</option>
+          @for (doctor of doctors(); track doctor.id) {
+            <option [ngValue]="doctor.id">{{ doctor.name }} · {{ doctor.clinicName }}</option>
+          }
+        </select>
+      </label>
+      <label>Začiatok <input type="datetime-local" name="startsAt" [(ngModel)]="startsAt" required></label>
+      <label>Koniec <input type="datetime-local" name="endsAt" [(ngModel)]="endsAt" required></label>
+      @if (formError()) { <p role="alert">{{ formError() }}</p> }
+      <div class="toolbar">
+        <button class="primary" type="submit">Uložiť termín</button>
+        <button type="button" (click)="formOpen = false">Zavrieť formulár</button>
+      </div>
+    </fieldset>
+  </form>
+}
+
+@if (loading()) {
+  <p role="status">Načítavam termíny…</p>
+} @else if (day && !diaryError()) {
+  @for (item of entries().filter(filterByDoctor); track item.id) {
+    <article class="card entry">
+      <div>
+        <strong>{{ item.startsAt | date:'HH:mm' }} – {{ item.endsAt | date:'HH:mm' }}</strong>
+        @if (role() !== 'PATIENT') { <p>{{ item.patientName }}</p> }
+        <p>{{ item.doctorName }} · {{ item.clinicName }}</p>
+        @if (item.cancelled) { <strong>Zrušený</strong> }
+      </div>
+      @if (canManage && !item.cancelled) {
+        <div class="toolbar">
+          <button type="button" [disabled]="saving()" (click)="openForm(item)">Upraviť</button>
+          <button type="button" [disabled]="saving()" (click)="cancel(item)">Zrušiť termín</button>
+        </div>
+      }
+    </article>
+  } @empty {
+    <p>Na vybraný deň nie sú žiadne termíny.</p>
+  }
+}

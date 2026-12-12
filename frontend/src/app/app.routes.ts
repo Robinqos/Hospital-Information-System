@@ -12,6 +12,7 @@ import { PatientForm } from './features/patients/patient-form/patient-form';
 import { PatientDetail } from './features/patients/patient-detail/patient-detail';
 import { Examinations } from './features/examinations/examinations';
 import { ExaminationForm } from './features/examinations/examination-form/examination-form';
+import { Appointments } from './features/appointments/appointments';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 
@@ -33,6 +34,18 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         component: Dashboard
+      },
+      {
+        path: 'appointments',
+        component: Appointments,
+        canActivate: [roleGuard],
+        data: { roles: ['DOCTOR', 'NURSE', 'RECEPTIONIST'] }
+      },
+      {
+        path: 'portal/appointments',
+        component: Appointments,
+        canActivate: [roleGuard],
+        data: { roles: ['PATIENT'] }
       },
       {
         path: 'admin/users',
