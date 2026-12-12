@@ -6,6 +6,7 @@ import { MainLayout } from './layouts/main-layout/main-layout';
 import { Dashboard } from './features/dashboard/dashboard';
 import { UserForm } from './features/admin/users/user-form/user-form';
 import { UserList } from './features/admin/users/user-list/user-list';
+import { AuditList } from './features/admin/audit/audit-list/audit-list';
 import { PatientList } from './features/patients/patient-list/patient-list';
 import { PatientForm } from './features/patients/patient-form/patient-form';
 import { PatientDetail } from './features/patients/patient-detail/patient-detail';
@@ -52,6 +53,14 @@ export const routes: Routes = [
       {
         path: 'admin/users/:id/edit',
         component: UserForm,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['ADMIN']
+        }
+      },
+      {
+        path: 'admin/audit',
+        component: AuditList,
         canActivate: [roleGuard],
         data: {
           roles: ['ADMIN']
