@@ -1,0 +1,233 @@
+<div class="page-header">
+  <div>
+    <h1>Auditné záznamy</h1>
+    <p>Prehľad aktivít a bezpečnostných udalostí systému.</p>
+  </div>
+
+  <button
+    type="button"
+    class="secondary-button"
+    (click)="loadLogs()"
+    [disabled]="loading()"
+  >
+    Obnoviť
+  </button>
+</div>
+
+<section class="table-card">
+
+  <div class="table-header">
+    <h2>Auditné udalosti</h2>
+    <span>Celkový počet: {{ totalElements() }}</span>
+  </div>
+
+  <form class="filters" (ngSubmit)="applyFilters()">
+
+    <div class="filter-field search-field">
+      <label for="search">Používateľ</label>
+
+      <input
+        id="search"
+        name="search"
+        type="text"
+        placeholder="Používateľské meno"
+        [ngModel]="filters().search"
+        (ngModelChange)="setSearch($event)"
+        [disabled]="loading()"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label for="action">Typ udalosti</label>
+
+      <select
+        id="action"
+        name="action"
+        [ngModel]="filters().action"
+        (ngModelChange)="setAction($event)"
+        [disabled]="loading()"
+      >
+        <option value="">Všetky udalosti</option>
+
+        @for (action of actions(); track action) {
+          <option [value]="action">
+            {{ actionLabels[action] || action }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-field">
+      <label for="success">Výsledok</label>
+
+      <select
+        id="success"
+        name="success"
+        [ngModel]="filters().success"
+        (ngModelChange)="setSuccess($event)"
+        [disabled]="loading()"
+      >
+        <option [ngValue]="null">Všetky výsledky</option>
+        <option [ngValue]="true">Úspešné</option>
+        <option [ngValue]="false">Neúspešné</option>
+      </select>
+    </div>
+
+    <div class="filter-actions">
+      <button
+        type="submit"
+        class="primary-button"
+        [disabled]="loading()"
+      >
+        Vyhľadať
+      </button>
+
+      <button
+        type="button"
+        class="secondary-button"
+        (click)="resetFilters()"
+        [disabled]="loading()"
+      >
+        Resetovať
+      </button>
+    </div>
+
+  </form>
+
+  @if (actionsError()) {
+    <div class="message error">
+      {{ actionsError() }}
+
+      <button
+        type="button"
+        class="secondary-button"
+        (click)="loadActions()"
+      >
+        Skúsiť znova
+      </button>
+    </div>
+  }
+
+  @if (loading()) {
+
+    <div class="message">
+      Načítavam auditné záznamy...
+    </div>
+
+  } @else if (error()) {
+
+    <div class="message error">
+      {{ error() }}
+
+      <button
+        type="button"
+        class="secondary-button"
+        (click)="loadLogs()"
+      >
+        Skúsiť znova
+      </button>
+    </div>
+
+  } @else {
+
+    <div class="table-wrapper">
+
+      <table>
+        <thead>
+        <tr>
+          <th>Dátum a čas</th>
+          <th>Vykonal</th>
+          <th>Dotknutý účet</th>
+          <th>Udalosť</th>
+          <th>Popis</th>
+          <th>Výsledok</th>
+        </tr>
+        </thead>
+
+        <tbody>
+
+          @for (log of logs(); track log.id) {
+            <tr>
+
+              <td class="date-cell">
+                {{ log.createdAt | date:'dd.MM.yyyy HH:mm:ss' }}
+              </td>
+
+              <td class="username">
+                {{ log.username || '—' }}
+              </td>
+
+              <td>
+                {{ log.targetUsername || '—' }}
+              </td>
+
+              <td>
+                {{ actionLabels[log.action] || log.action }}
+              </td>
+
+              <td class="description">
+                {{ log.description || '—' }}
+              </td>
+
+              <td>
+                <span
+                  class="status"
+                  [class.successful]="log.success"
+                  [class.failed]="!log.success"
+                >
+                  {{ log.success ? 'Úspešné' : 'Neúspešné' }}
+                </span>
+              </td>
+
+            </tr>
+
+          } @empty {
+
+            <tr>
+              <td colspan="6" class="empty">
+                Neboli nájdené žiadne auditné záznamy.
+              </td>
+            </tr>
+
+          }
+
+        </tbody>
+      </table>
+
+    </div>
+
+    <div class="pagination">
+
+      <span>
+        Strana
+        {{ totalPages() === 0 ? 0 : filters().page + 1 }}
+        z {{ totalPages() }}
+      </span>
+
+      <div class="pagination-actions">
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="previousPage()"
+          [disabled]="filters().page === 0 || loading()"
+        >
+          Predchádzajúca
+        </button>
+
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="nextPage()"
+          [disabled]="filters().page >= totalPages() - 1 || loading()"
+        >
+          Nasledujúca
+        </button>
+
+      </div>
+
+    </div>
+
+  }
+
+</section>

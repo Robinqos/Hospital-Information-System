@@ -9,6 +9,7 @@ import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 
 import { UserList } from './features/admin/users/user-list/user-list';
+import { AuditList } from './features/admin/audit/audit-list/audit-list';
 
 export const routes: Routes = [
   {
@@ -64,6 +65,14 @@ export const routes: Routes = [
       {
         path: 'admin/users/:id/edit',
         component: UserForm,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['ADMIN']
+        }
+      },
+      {
+        path: 'admin/audit',
+        component: AuditList,
         canActivate: [roleGuard],
         data: {
           roles: ['ADMIN']
