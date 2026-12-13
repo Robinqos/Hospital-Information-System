@@ -25,8 +25,8 @@
   <form class="card" (ngSubmit)="save()">
     <h2>{{ editingId === null ? 'Nový termín' : 'Úprava termínu' }}</h2>
     <fieldset [disabled]="saving()">
-      <label>Vyhľadať pacienta podľa mena
-        <input name="search" [(ngModel)]="search" (ngModelChange)="findPatients()">
+      <label>Vyhľadať pacienta podľa mena alebo rodného čísla
+        <input name="search" autocomplete="off" [(ngModel)]="search" (ngModelChange)="findPatients()">
       </label>
       @if (searchMessage()) { <p role="status">{{ searchMessage() }}</p> }
       @if (selectedPatient(); as patient) { <p>Vybraný pacient: <strong>{{ patient.name }}</strong></p> }
@@ -34,6 +34,9 @@
         <button type="button" (click)="selectedPatient.set({ id: patient.id, name: patient.firstName + ' ' + patient.lastName }); results.set([])">
           {{ patient.firstName }} {{ patient.lastName }}
           @if (patient.birthDate) { · {{ patient.birthDate | date:'d. M. yyyy' }} }
+          @if (patient.personalNumber) {
+            · Rodné číslo: {{ patient.personalNumber }}
+          }
         </button>
       }
       <label>Lekár
