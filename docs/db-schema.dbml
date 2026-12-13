@@ -1,0 +1,201 @@
+Project nis_styriapluspes {
+  database_type: 'PostgreSQL'
+  Note: 'Nemocničný informačný systém (NIS) – aktuálne implementovaná 19-tabuľková schéma (PostgreSQL 18)'
+}
+
+// ============================================================================
+// 1. Identity, autentifikácia a audit (01-db-person.sql, 09-db-audit.sql)
+// ============================================================================
+
+Table person {
+  id bigint [pk, increment]
+  first_name varchar(100) [not null]
+  last_name varchar(100) [not null]
+  personal_number varchar(11) [unique]
+  birth_date date
+  email varchar(255)
+  phone varchar(30)
+  address text
+}
+
+Table role {
+  id bigint [pk, increment]
+  name varchar(50) [not null, unique, note: 'ADMIN, DOCTOR, NURSE, RECEPTIONIST, PATIENT, PHARMACIST']
+}
+
+Table app_user {
+  id bigint [pk, increment]
+  person_id bigint [not null, unique, ref: - person.id]
+  role_id bigint [not null, ref: > role.id]
+  username varchar(100) [not null, unique]
+  password_hash varchar(255) [not null, note: 'BCrypt hash']
+  enabled boolean [not null, default: true]
+}
+
+Table audit_log {
+  id bigint [pk, increment]
+  user_id bigint [ref: > app_user.id]
+  target_user_id bigint [ref: > app_user.id]
+  action varchar(50) [not null]
+  description text
+  entity_type varchar(100)
+  entity_id bigint
+  success boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+// ============================================================================
+// 2. Ambulancie, zamestnanci a kartotéka pacientov (02, 03)
+// ============================================================================
+
+Table clinic {
+  id bigint [pk, increment]
+  name varchar(150) [not null]
+  specialty varchar(100)
+  address text
+}
+
+Table employee {
+  id bigint [pk, increment]
+  person_id bigint [not null, unique, ref: - person.id]
+  clinic_id bigint [ref: > clinic.id]
+  position varchar(100) [not null]
+}
+
+Table patient {
+  id bigint [pk, increment]
+  person_id bigint [not null, unique, ref: - person.id]
+  insurance_company varchar(100)
+  primary_doctor_id bigint [ref: > employee.id]
+  allergies text
+}
+
+Table patient_record {
+  id bigint [pk, increment]
+  patient_id bigint [not null, unique, ref: - patient.id]
+  record_number varchar(50) [not null, unique]
+  created_at timestamptz [not null, default: `now()`]
+  note text
+}
+
+// ============================================================================
+// 3. Vyšetrenia a číselník MKCH-10 (04-db-examination.sql)
+// ============================================================================
+
+Table diagnosis {
+  id bigint [pk, increment]
+  code varchar(20) [not null, unique]
+  name varchar(255) [not null]
+  chapter_code varchar(20) [not null]
+  chapter_name varchar(200) [not null]
+  parent_code varchar(20)
+  node_type varchar(20) [not null, note: 'CHAPTER, GROUP, CATEGORY, SUBCATEGORY']
+  selectable boolean [not null, default: true]
+}
+
+Table examination {
+  id bigint [pk, increment]
+  patient_record_id bigint [not null, ref: > patient_record.id]
+  doctor_id bigint [not null, ref: > employee.id]
+  examined_at timestamptz [not null, default: `now()`]
+  description text
+  finding text
+  status varchar(20) [not null, default: 'OPEN', note: 'OPEN, CLOSED']
+}
+
+Table examination_diagnosis {
+  examination_id bigint [pk, ref: > examination.id]
+  diagnosis_id bigint [pk, ref: > diagnosis.id]
+}
+
+// ============================================================================
+// 4. Číselník liekov ŠÚKL / ATC, recepty a lekáreň (05, 06)
+// ============================================================================
+
+Table atc_group {
+  code varchar(16) [pk]
+  parent_code varchar(16)
+  level smallint [not null]
+  name_en varchar(512) [not null]
+  name_sk varchar(512) [not null]
+  external_id integer
+  active boolean [not null, default: true]
+}
+
+Table medication {
+  id bigint [pk, increment]
+  sukl_code varchar(16) [not null, unique]
+  name varchar(512) [not null]
+  supplement varchar(512)
+  atc_code varchar(16)
+  atc_name_sk varchar(512)
+  indication_group varchar(32)
+  dispensing_mode varchar(16)
+  strength varchar(255)
+  package_quantity integer
+  form_code varchar(32)
+  stock_quantity integer [not null, default: 0]
+  active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+}
+
+Table prescription {
+  id bigint [pk, increment]
+  examination_id bigint [not null, ref: > examination.id]
+  issued_at timestamptz [not null, default: `now()`]
+  valid_until date [not null]
+  note text
+  status varchar(20) [not null, default: 'ACTIVE', note: 'ACTIVE, DISPENSED']
+  dispensed_at timestamptz
+}
+
+Table prescription_medication {
+  prescription_id bigint [pk, ref: > prescription.id]
+  medication_id bigint [pk, ref: > medication.id]
+  dosage text [not null]
+  package_count integer [not null, default: 1]
+  instructions text
+}
+
+// ============================================================================
+// 5. Objednávanie / diár a žiadanky (07, 08)
+// ============================================================================
+
+Table appointment {
+  id bigint [pk, increment]
+  patient_id bigint [not null, ref: > patient.id]
+  doctor_id bigint [not null, ref: > employee.id]
+  clinic_id bigint [not null, ref: > clinic.id]
+  starts_at timestamptz [not null]
+  ends_at timestamptz [not null]
+  cancelled boolean [not null, default: false]
+}
+
+Table examination_type {
+  id bigint [pk, increment]
+  code varchar(50) [not null, unique]
+  name varchar(255) [not null]
+  category varchar(20) [not null, note: 'SPECIALIST, LABORATORY']
+  default_clinic_id bigint [ref: > clinic.id]
+}
+
+Table referral {
+  id bigint [pk, increment]
+  examination_id bigint [not null, ref: > examination.id]
+  patient_id bigint [not null, ref: > patient.id]
+  requesting_doctor_id bigint [not null, ref: > employee.id]
+  examination_type_id bigint [not null, ref: > examination_type.id]
+  target_clinic_id bigint [not null, ref: > clinic.id]
+  reason text [not null]
+  clinical_information text
+  urgency varchar(20) [not null, note: 'PLANNED, FAST, URGENT']
+  preferred_date date
+  status varchar(20) [not null, default: 'CREATED', note: 'CREATED, COMPLETED, CANCELLED']
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table referral_diagnosis {
+  referral_id bigint [pk, ref: > referral.id]
+  diagnosis_id bigint [pk, ref: > diagnosis.id]
+}

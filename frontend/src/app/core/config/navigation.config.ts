@@ -19,16 +19,6 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     roles: ['ADMIN']
   },
   {
-    label: 'Ambulancie',
-    path: '/admin/clinics',
-    roles: ['ADMIN']
-  },
-  {
-    label: 'Zamestnanci',
-    path: '/admin/employees',
-    roles: ['ADMIN']
-  },
-  {
     label: 'Pacienti',
     path: '/patients',
     roles: ['DOCTOR', 'NURSE', 'RECEPTIONIST']

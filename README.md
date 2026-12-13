@@ -1,93 +1,126 @@
-# NIS
+# NIS – Nemocničný informačný systém (tím `styriapluspes`)
 
+Semestrálna práca z predmetu **Medicínska informatika** (FRI UNIZA).  
+Webový nemocničný informačný systém s trojvrstvovou klient-server architektúrou:
 
+- **Frontend:** Angular 21 (TypeScript) – port `4200`
+- **Backend:** Spring Boot 4 (Java 21, Spring Security, JPA/Hibernate, stateless JWT) – port `8081`
+- **Databáza:** PostgreSQL 18 (Docker Compose) – port `5432`
 
-## Getting started
+## Implementované moduly
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+1. **Autentifikácia, registrácia a RBAC (6 rolí):** `ADMIN`, `DOCTOR`, `NURSE`, `RECEPTIONIST`, `PHARMACIST`, `PATIENT` (BCrypt + JWT HS256).
+2. **Administrácia a auditný log:** správa používateľských účtov, zmena rolí, deaktivácia účtov a nemenný (append-only) auditný log 20 typov udalostí.
+3. **Kartotéka pacientov a zdravotná karta:** vyhľadávanie bez ručného ID, automatické číslovanie kariet (`KAR-XXXXXX`), trvalo viditeľné alergie.
+4. **Vyšetrenia a číselník MKCH-10:** lokálne naimportovaný hierarchický číselník MKCH-10 (20 019 uzlov), stav `OPEN` / nemenný `CLOSED`.
+5. **Predpis liekov zo ŠÚKL/ATC a nemocničná lekáreň:** 6 768 ATC skupín + 55 065 liekov ŠÚKL, výdaj receptov s transakčným odpisom zo skladu.
+6. **Objednávanie a diár:** časový rozvrh s pesimistickou ochranou proti kolíziám (`FOR UPDATE`) podľa roly a ambulancie.
+7. **Žiadanky na špecializované a laboratórne vyšetrenia:** kategórie `SPECIALIST` / `LABORATORY`, urgentnosti, väzba na MKCH-10 a sledovanie stavov.
+8. **Portál pacienta:** prehľad vlastných termínov, receptov a žiadaniek.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+---
 
-## Add your files
+## Požiadavky na spustenie
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+- **Docker Desktop** (Docker Compose)
+- **Java 21+** (pre backend cez Maven Wrapper `./mvnw`)
+- **Node.js 20+** a **npm** (pre Angular frontend)
 
+---
+
+## Konfigurácia premenných prostredia
+
+Citlivé údaje sa neukladajú do repozitára. Pred spustením nastavte premenné prostredia (napr. v lokálnom súbore `.env`, ktorý je v `.gitignore`):
+
+```env
+DB_URL=jdbc:postgresql://localhost:5432/db_nis
+DB_USERNAME=student
+DB_PASSWORD=changeme_local_password
+JWT_SECRET=<base64_encoded_256bit_secret>
+SEED_ENABLED=true
 ```
-cd existing_repo
-git remote add origin https://gitlab.kicon.fri.uniza.sk/styriapluspes/nis.git
-git branch -M main
-git push -uf origin main
+
+> **Poznámka:** Vygenerovanie 256-bitového Base64 kľúča pre `JWT_SECRET` (PowerShell):
+> `[Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))`
+
+---
+
+## Postup spustenia projektu
+
+### 1. Spustenie databázy PostgreSQL (Docker)
+
+```bash
+docker compose up -d
 ```
 
-## Integrate with your tools
+### 2. Spustenie backendu (Spring Boot, port `8081`)
 
-* [Set up project integrations](https://gitlab.kicon.fri.uniza.sk/styriapluspes/nis/-/settings/integrations)
+Pri prvom štarte backend automaticky vytvorí všetkých 19 tabuliek (`01-db-person.sql` až `09-db-audit.sql`), vloží 6 rolí (`data.sql`) a naimportuje číselníky MKCH-10 (`mkch10.tsv`) a ŠÚKL/ATC (`atc.csv`, `zoznam_liekov.csv`).
 
-## Collaborate with your team
+```bash
+cd backend
+./mvnw spring-boot:run
+```
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+Na Windows PowerShell:
 
-## Test and Deploy
+```powershell
+cd backend
+.\mvnw.cmd spring-boot:run
+```
 
-Use the built-in continuous integration in GitLab.
+Overenie behu backendu: `http://localhost:8081/api/health`
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+### 3. Spustenie frontendu (Angular, port `4200`)
 
-***
+```bash
+cd frontend
+npm install
+npm start
+```
 
-# Editing this README
+Aplikácia je dostupná na: **`http://localhost:4200`**
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+---
 
-## Suggestions for a good README
+## Naplnenie databázy ukážkovými dátami (fiktívne dáta)
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Po prvom štarte backendu (keď existuje schéma aj číselníky MKCH-10 a ŠÚKL) môžete spustiť idempotentný SQL skript [`scripts/sample-data.sql`](scripts/sample-data.sql), ktorý vygeneruje kompletný fiktívny dataset (ambulancie, zamestnancov, 10 pacientov, vyšetrenia s MKCH-10, naskladnené lieky ŠÚKL, recepty, termíny v diári, žiadanky a auditný log):
 
-## Name
-Choose a self-explaining name for your project.
+**Windows PowerShell:**
+```powershell
+Get-Content .\scripts\sample-data.sql -Raw -Encoding UTF8 | docker compose exec -T db psql -U student -d db_nis
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+**Linux / macOS (Bash):**
+```bash
+docker compose exec -T db psql -U student -d db_nis < scripts/sample-data.sql
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+### Testovacie účty (100 % fiktívne)
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+| Prihlasovacie meno | Heslo | Rola | Zdroj |
+|---|---|---|---|
+| `admin` / `admin.demo` | `Admin123!` / `Demo123!` | `ADMIN` | `SEED_ENABLED=true` / `sample-data.sql` |
+| `doctor` / `dr.kovacova` | `Doctor123!` / `Demo123!` | `DOCTOR` | `SEED_ENABLED=true` / `sample-data.sql` |
+| `dr.benko`, `dr.vargova` | `Demo123!` | `DOCTOR` | `sample-data.sql` (kardiológia, pľúcne) |
+| `nurse` / `sestra.nova` | `Nurse123!` / `Demo123!` | `NURSE` | `SEED_ENABLED=true` / `sample-data.sql` |
+| `receptionist` / `recepcia.demo` | `Receptionist123!` / `Demo123!` | `RECEPTIONIST` | `SEED_ENABLED=true` / `sample-data.sql` |
+| `pharmacist` / `lekarnik.demo` | `Pharmacist123!` / `Demo123!` | `PHARMACIST` | `SEED_ENABLED=true` / `sample-data.sql` |
+| `patient` / `pacient.horvath` | `Patient123!` / `Demo123!` | `PATIENT` | `SEED_ENABLED=true` / `sample-data.sql` |
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+---
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+## Dokumentácia a dátový model
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+- Dátový model (DBML): [`docs/db-schema.dbml`](docs/db-schema.dbml)
+- ER diagram (19 tabuliek): [`docs/er-diagram.png`](docs/er-diagram.png)
+- Wireframe hlavnej klinickej obrazovky: [`docs/wireframe-karta-pacienta.png`](docs/wireframe-karta-pacienta.png)
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+## Členovia tímu (`styriapluspes`)
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+- Juraj Gajdičiar
+- Šimon Lusňák
+- Radoslav Hrobár
+- Martin Riapoš
+- Róbert Cedzo
