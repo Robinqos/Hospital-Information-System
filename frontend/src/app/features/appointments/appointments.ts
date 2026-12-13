@@ -2,6 +2,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { forkJoin, map } from 'rxjs';
 import { API_URL } from '../../core/config/api.config';
 import { AuthService } from '../../core/services/auth.service';
 import { PatientService } from '../../core/services/patient.service';
@@ -120,11 +121,22 @@ export class Appointments implements OnInit {
     if (!search) {
       return;
     }
-    this.patients.getPatients({ search, page: 0, size: 10 }).subscribe({
-      next: page => {
+    const lookup = (query: string) => this.patients.getPatients({ search: query, page: 0, size: 10 });
+    const personalNumber = /^([0-9]{6})\/?([0-9]{3,4})$/.exec(search);
+    const matches = personalNumber
+      ? forkJoin([lookup(personalNumber[1] + '/' + personalNumber[2]),
+          lookup(personalNumber[1] + personalNumber[2])]).pipe(
+          map(pages => pages.flatMap(page => page.content).filter(patient =>
+            patient.personalNumber?.replace('/', '') === personalNumber[1] + personalNumber[2]
+          ))
+        )
+      : lookup(search).pipe(map(page => page.content));
+
+    matches.subscribe({
+      next: patients => {
         if (request === this.searchRequest) {
-          this.results.set(page.content);
-          this.searchMessage.set(page.content.length ? '' : 'Nenašli sa žiadni pacienti.');
+          this.results.set(patients);
+          this.searchMessage.set(patients.length ? '' : 'Nenašli sa žiadni pacienti.');
         }
       },
       error: () => {
