@@ -13,6 +13,7 @@ import { PatientDetail } from './features/patients/patient-detail/patient-detail
 import { Examinations } from './features/examinations/examinations';
 import { ExaminationForm } from './features/examinations/examination-form/examination-form';
 import { Appointments } from './features/appointments/appointments';
+import { Referrals } from './features/referrals/referrals';
 import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 
@@ -147,6 +148,38 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         data: {
           roles: ['DOCTOR']
+        }
+      },
+      {
+        path: 'examinations/:examinationId/referrals/new',
+        component: Referrals,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['DOCTOR']
+        }
+      },
+      {
+        path: 'patients/:patientId/referrals/new',
+        component: Referrals,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['DOCTOR']
+        }
+      },
+      {
+        path: 'referrals',
+        component: Referrals,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['DOCTOR']
+        }
+      },
+      {
+        path: 'portal/referrals',
+        component: Referrals,
+        canActivate: [roleGuard],
+        data: {
+          roles: ['PATIENT']
         }
       },
       {

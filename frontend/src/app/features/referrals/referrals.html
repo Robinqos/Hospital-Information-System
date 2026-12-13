@@ -1,0 +1,230 @@
+<div class="referrals-page">
+  <header class="page-header">
+    <div>
+      <h1>{{ isDoctor ? 'Žiadanky na vyšetrenia' : 'Moje žiadanky' }}</h1>
+      <p>
+        {{ isDoctor
+          ? 'Žiadosti na špecializované a laboratórne vyšetrenia.'
+          : 'Prehľad vašich vytvorených žiadankových záznamov.' }}
+      </p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="alert-error" role="alert">{{ error() }}</div>
+  }
+  @if (success()) {
+    <div class="alert-success" role="status">{{ success() }}</div>
+  }
+
+  @if (formOpen()) {
+    <section class="card referral-form-card">
+      <div class="form-header">
+        <div>
+          <h2>Nová žiadanka</h2>
+          <p>Pacient / záznam: <strong>{{ examinationContext() }}</strong></p>
+        </div>
+        <button type="button" class="btn-secondary" (click)="closeForm()">Zrušiť</button>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="save()">
+        @if (examinations().length > 0) {
+          <div class="field-group">
+            <label for="referral-examination">Vyšetrenie *</label>
+            <select
+              id="referral-examination"
+              [value]="examinationId() ?? 0"
+              (change)="selectExamination(+$any($event.target).value)"
+            >
+              <option [value]="0">Vyberte vyšetrenie</option>
+              @for (examination of examinations(); track examination.id) {
+                <option [value]="examination.id">
+                  {{ examination.examinedAt | date:'dd.MM.yyyy HH:mm' }}
+                  — {{ examination.description || 'Vyšetrenie' }}
+                </option>
+              }
+            </select>
+          </div>
+        }
+        <div class="form-grid">
+          <div class="field-group">
+            <label for="referral-type">Typ vyšetrenia *</label>
+            <select id="referral-type" formControlName="examinationTypeId">
+              <option [ngValue]="0">Vyberte typ vyšetrenia</option>
+              @for (type of types(); track type.id) {
+                <option [ngValue]="type.id">{{ type.code }} — {{ type.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="referral-clinic">Odporúčané pracovisko *</label>
+            <select id="referral-clinic" formControlName="targetClinicId">
+              <option [ngValue]="0">Vyberte pracovisko</option>
+              @for (clinic of clinics(); track clinic.id) {
+                <option [ngValue]="clinic.id">{{ clinic.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="referral-urgency">Urgentnosť *</label>
+            <select id="referral-urgency" formControlName="urgency">
+              <option value="PLANNED">Plánovaná</option>
+              <option value="FAST">Rýchla</option>
+              <option value="URGENT">Urgentná</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="referral-date">Odporúčaný termín</label>
+            <input id="referral-date" type="date" formControlName="preferredDate" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="referral-reason">Dôvod žiadanky *</label>
+          <textarea
+            id="referral-reason"
+            rows="4"
+            formControlName="reason"
+            placeholder="Opíšte dôvod a očakávaný účel vyšetrenia..."
+          ></textarea>
+        </div>
+
+        <div class="field-group">
+          <label for="referral-clinical">Klinické údaje</label>
+          <textarea
+            id="referral-clinical"
+            rows="4"
+            formControlName="clinicalInformation"
+            placeholder="Relevantné klinické nálezy a informácie..."
+          ></textarea>
+        </div>
+
+        <div class="diagnoses-box">
+          <h3>Diagnózy MKCH-10 * ({{ selectedDiagnoses().length }})</h3>
+          @if (selectedDiagnoses().length === 0) {
+            <div class="empty-diag">Nie je vybraná žiadna diagnóza.</div>
+          } @else {
+            <div class="selected-list">
+              @for (diag of selectedDiagnoses(); track diag.code) {
+                <div class="selected-item">
+                  <div><span class="diag-code">{{ diag.code }}</span> <strong>{{ diag.name }}</strong></div>
+                  <button type="button" class="btn-remove" (click)="removeDiagnosis(diag)">Odobrať</button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <app-mkch10-browser
+          [selectionEnabled]="true"
+          [selectedDiagnoses]="selectedDiagnoses()"
+          (diagnosisAdded)="addDiagnosis($event)"
+          (diagnosisRemoved)="removeDiagnosis($event)"
+        />
+
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" (click)="closeForm()">Zrušiť</button>
+          <button type="submit" class="btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Ukladám...' : 'Vytvoriť žiadanku' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (isDoctor && !formOpen()) {
+    <section class="table-card">
+      @if (loading()) {
+        <div class="state-box">Načítavam žiadanky...</div>
+      } @else if (referrals().length === 0) {
+        <div class="state-box">Zatiaľ neexistujú žiadne žiadanky.</div>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Dátum</th>
+                <th>Pacient</th>
+                <th>Typ vyšetrenia</th>
+                <th>Pracovisko</th>
+                <th>Urgentnosť</th>
+                <th>Stav</th>
+                <th>Akcia</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (referral of referrals(); track referral.id) {
+                <tr>
+                  <td>{{ referral.createdAt | date:'dd.MM.yyyy HH:mm' }}</td>
+                  <td>
+                    <strong>{{ referral.patientFirstName }} {{ referral.patientLastName }}</strong>
+                    <div class="muted">{{ referral.recordNumber }}</div>
+                  </td>
+                  <td>
+                    <strong>{{ referral.examinationType.name }}</strong>
+                    <div class="muted">{{ typeLabel(referral.examinationType) }}</div>
+                  </td>
+                  <td>{{ referral.targetClinicName }}</td>
+                  <td>{{ urgencyLabel(referral.urgency) }}</td>
+                  <td>{{ statusLabel(referral.status) }}</td>
+                  <td>
+                    @if (referral.status === 'CREATED') {
+                      <button type="button" class="btn-primary btn-sm"
+                        [disabled]="saving()" (click)="changeStatus(referral, 'COMPLETED')">
+                        Vybaviť
+                      </button>
+                      <button type="button" class="btn-secondary btn-sm"
+                        [disabled]="saving()" (click)="changeStatus(referral, 'CANCELLED')">
+                        Zrušiť
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @if (isPatient && !formOpen()) {
+    <section class="table-card">
+      @if (loading()) {
+        <div class="state-box">Načítavam vaše žiadanky...</div>
+      } @else if (ownReferrals().length === 0) {
+        <div class="state-box">Nemáte žiadne žiadanky na vyšetrenia.</div>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Dátum</th>
+                <th>Vyšetrenie</th>
+                <th>Pracovisko</th>
+                <th>Odporúčaný termín</th>
+                <th>Urgentnosť</th>
+                <th>Stav</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (referral of ownReferrals(); track referral.id) {
+                <tr>
+                  <td>{{ referral.createdAt | date:'dd.MM.yyyy HH:mm' }}</td>
+                  <td>{{ referral.examinationType.name }}</td>
+                  <td>{{ referral.targetClinicName }}</td>
+                  <td>{{ referral.preferredDate ? (referral.preferredDate | date:'dd.MM.yyyy') : 'Neurčený' }}</td>
+                  <td>{{ urgencyLabel(referral.urgency) }}</td>
+                  <td>{{ statusLabel(referral.status) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+</div>

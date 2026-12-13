@@ -2,17 +2,29 @@ package com.example.nisstyriapluspes.config;
 
 import com.example.nisstyriapluspes.entity.AppUser;
 import com.example.nisstyriapluspes.entity.Clinic;
+import com.example.nisstyriapluspes.entity.Diagnosis;
 import com.example.nisstyriapluspes.entity.Employee;
+import com.example.nisstyriapluspes.entity.Examination;
+import com.example.nisstyriapluspes.entity.ExaminationType;
 import com.example.nisstyriapluspes.entity.Patient;
 import com.example.nisstyriapluspes.entity.PatientRecord;
 import com.example.nisstyriapluspes.entity.Person;
+import com.example.nisstyriapluspes.entity.Referral;
 import com.example.nisstyriapluspes.entity.Role;
+import com.example.nisstyriapluspes.enums.ExaminationStatus;
+import com.example.nisstyriapluspes.enums.ReferralExaminationCategory;
+import com.example.nisstyriapluspes.enums.ReferralStatus;
+import com.example.nisstyriapluspes.enums.ReferralUrgency;
 import com.example.nisstyriapluspes.repository.AppUserRepository;
 import com.example.nisstyriapluspes.repository.ClinicRepository;
+import com.example.nisstyriapluspes.repository.DiagnosisRepository;
 import com.example.nisstyriapluspes.repository.EmployeeRepository;
+import com.example.nisstyriapluspes.repository.ExaminationRepository;
+import com.example.nisstyriapluspes.repository.ExaminationTypeRepository;
 import com.example.nisstyriapluspes.repository.PatientRecordRepository;
 import com.example.nisstyriapluspes.repository.PatientRepository;
 import com.example.nisstyriapluspes.repository.PersonRepository;
+import com.example.nisstyriapluspes.repository.ReferralRepository;
 import com.example.nisstyriapluspes.repository.RoleRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -23,6 +35,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Component
 @Order(2)
@@ -39,6 +53,10 @@ public class DataInitializer implements CommandLineRunner {
     private final EmployeeRepository employeeRepository;
     private final PatientRepository patientRepository;
     private final PatientRecordRepository patientRecordRepository;
+    private final ExaminationRepository examinationRepository;
+    private final ExaminationTypeRepository examinationTypeRepository;
+    private final ReferralRepository referralRepository;
+    private final DiagnosisRepository diagnosisRepository;
     private final PasswordEncoder passwordEncoder;
 
     public DataInitializer(
@@ -49,6 +67,10 @@ public class DataInitializer implements CommandLineRunner {
             EmployeeRepository employeeRepository,
             PatientRepository patientRepository,
             PatientRecordRepository patientRecordRepository,
+            ExaminationRepository examinationRepository,
+            ExaminationTypeRepository examinationTypeRepository,
+            ReferralRepository referralRepository,
+            DiagnosisRepository diagnosisRepository,
             PasswordEncoder passwordEncoder
     ) {
         this.personRepository = personRepository;
@@ -58,6 +80,10 @@ public class DataInitializer implements CommandLineRunner {
         this.employeeRepository = employeeRepository;
         this.patientRepository = patientRepository;
         this.patientRecordRepository = patientRecordRepository;
+        this.examinationRepository = examinationRepository;
+        this.examinationTypeRepository = examinationTypeRepository;
+        this.referralRepository = referralRepository;
+        this.diagnosisRepository = diagnosisRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -101,7 +127,7 @@ public class DataInitializer implements CommandLineRunner {
                 "Zdravotná sestra"
         );
 
-        ensurePatientAndRecord(
+        PatientRecord patientRecord = ensurePatientAndRecord(
                 patientUser.getPerson(),
                 "VšZP",
                 "Penicilín (kožná reakcia)",
@@ -109,7 +135,7 @@ public class DataInitializer implements CommandLineRunner {
                 doctorEmployee
         );
 
-        seedFictionalPatientWithoutAccount(
+        PatientRecord fictionalRecord = seedFictionalPatientWithoutAccount(
                 "Anna",
                 "Bieliková",
                 "855412/0001",
@@ -118,6 +144,51 @@ public class DataInitializer implements CommandLineRunner {
                 "Peľ tráv, ibuprofen",
                 "Sledovaná pre sezónne respiračné ťažkosti (fiktívne dáta).",
                 doctorEmployee
+        );
+
+        Clinic cardiologyClinic = ensureClinic(
+                "Kardiologická ambulancia",
+                "Kardiológia",
+                "Nemocničná 2, 010 01 Žilina"
+        );
+        Clinic laboratoryClinic = ensureClinic(
+                "Laboratórium klinickej biochémie",
+                "Laboratórne vyšetrenia",
+                "Nemocničná 4, 010 01 Žilina"
+        );
+
+        ExaminationType cardiologyType = ensureExaminationType(
+                "SPEC-CARD-ECHO",
+                "Echokardiografické vyšetrenie",
+                ReferralExaminationCategory.SPECIALIST,
+                cardiologyClinic
+        );
+        ExaminationType laboratoryType = ensureExaminationType(
+                "LAB-BIO-CBC",
+                "Laboratórny krvný rozbor",
+                ReferralExaminationCategory.LABORATORY,
+                laboratoryClinic
+        );
+
+        seedReferral(
+                patientRecord,
+                doctorEmployee,
+                cardiologyType,
+                cardiologyClinic,
+                "Kontrola dýchavice pri námahe",
+                "Fiktívne dáta – pacient udáva dusenie pri zvyšenej záťaži.",
+                ReferralUrgency.FAST,
+                LocalDate.now().plusDays(7)
+        );
+        seedReferral(
+                fictionalRecord,
+                doctorEmployee,
+                laboratoryType,
+                laboratoryClinic,
+                "Kontrola krvného obrazu",
+                "Fiktívne laboratorné vyšetrenie.",
+                ReferralUrgency.PLANNED,
+                LocalDate.now().plusDays(14)
         );
     }
 
@@ -181,7 +252,7 @@ public class DataInitializer implements CommandLineRunner {
                 });
     }
 
-    private void ensurePatientAndRecord(
+    private PatientRecord ensurePatientAndRecord(
             Person person,
             String insuranceCompany,
             String allergies,
@@ -198,7 +269,7 @@ public class DataInitializer implements CommandLineRunner {
                     return patientRepository.save(created);
                 });
 
-        patientRecordRepository.findByPatientId(patient.getId())
+        return patientRecordRepository.findByPatientId(patient.getId())
                 .orElseGet(() -> {
                     PatientRecord record = new PatientRecord();
                     record.setPatient(patient);
@@ -211,7 +282,7 @@ public class DataInitializer implements CommandLineRunner {
                 });
     }
 
-    private void seedFictionalPatientWithoutAccount(
+    private PatientRecord seedFictionalPatientWithoutAccount(
             String firstName,
             String lastName,
             String personalNumber,
@@ -222,7 +293,12 @@ public class DataInitializer implements CommandLineRunner {
             Employee primaryDoctor
     ) {
         if (personRepository.existsByPersonalNumber(personalNumber)) {
-            return;
+            return patientRecordRepository.findByPatientId(
+                            patientRepository.findByPersonId(
+                                    personRepository.findByPersonalNumber(personalNumber).orElseThrow().getId()
+                            ).orElseThrow().getId()
+                    )
+                    .orElseThrow();
         }
 
         Person person = new Person();
@@ -234,12 +310,87 @@ public class DataInitializer implements CommandLineRunner {
         person.setAddress("Hlavná 1, 010 01 Žilina");
         person = personRepository.save(person);
 
-        ensurePatientAndRecord(
+        return ensurePatientAndRecord(
                 person,
                 insuranceCompany,
                 allergies,
                 note,
                 primaryDoctor
         );
+    }
+
+    private ExaminationType ensureExaminationType(
+            String code,
+            String name,
+            ReferralExaminationCategory category,
+            Clinic defaultClinic
+    ) {
+        return examinationTypeRepository.findByCodeIgnoreCase(code)
+                .orElseGet(() -> {
+                    ExaminationType type = new ExaminationType();
+                    type.setCode(code);
+                    type.setName(name);
+                    type.setCategory(category);
+                    type.setDefaultClinic(defaultClinic);
+                    return examinationTypeRepository.save(type);
+                });
+    }
+
+    private void seedReferral(
+            PatientRecord record,
+            Employee doctor,
+            ExaminationType examinationType,
+            Clinic targetClinic,
+            String reason,
+            String clinicalInformation,
+            ReferralUrgency urgency,
+            LocalDate preferredDate
+    ) {
+        Examination examination = examinationRepository
+                .findFirstByPatientRecordIdOrderByExaminedAtDesc(record.getId())
+                .orElseGet(() -> {
+                    Examination created = new Examination();
+                    created.setPatientRecord(record);
+                    created.setDoctor(doctor);
+                    created.setExaminedAt(Instant.now());
+                    created.setDescription("Fiktívne kontrolné vyšetrenie.");
+                    created.setFinding("Na účely ukážkových dát.");
+                    created.setStatus(ExaminationStatus.CLOSED);
+
+                    Diagnosis diagnosis = diagnosisRepository.findAll().stream()
+                            .filter(Diagnosis::isSelectable)
+                            .findFirst()
+                            .orElse(null);
+                    if (diagnosis != null) {
+                        created.setDiagnoses(Set.of(diagnosis));
+                    }
+                    return examinationRepository.save(created);
+                });
+
+        if (examination.getDiagnoses().isEmpty()) {
+            return;
+        }
+        if (referralRepository.existsByExaminationIdAndReason(
+                examination.getId(),
+                reason
+        )) {
+            return;
+        }
+
+        Referral referral = new Referral();
+        referral.setExamination(examination);
+        referral.setPatient(record.getPatient());
+        referral.setRequestingDoctor(doctor);
+        referral.setExaminationType(examinationType);
+        referral.setTargetClinic(targetClinic);
+        referral.setReason(reason);
+        referral.setClinicalInformation(clinicalInformation);
+        referral.setUrgency(urgency);
+        referral.setPreferredDate(preferredDate);
+        referral.setStatus(ReferralStatus.CREATED);
+        referral.setDiagnoses(
+                new LinkedHashSet<>(examination.getDiagnoses())
+        );
+        referralRepository.save(referral);
     }
 }

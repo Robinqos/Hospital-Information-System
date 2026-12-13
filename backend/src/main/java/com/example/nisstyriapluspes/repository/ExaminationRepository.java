@@ -14,6 +14,8 @@ import java.util.Optional;
 
 public interface ExaminationRepository extends JpaRepository<Examination, Long> {
 
+    Optional<Examination> findFirstByPatientRecordIdOrderByExaminedAtDesc(Long patientRecordId);
+
     @EntityGraph(attributePaths = {
             "patientRecord",
             "patientRecord.patient",
