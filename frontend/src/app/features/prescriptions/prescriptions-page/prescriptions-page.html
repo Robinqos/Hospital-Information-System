@@ -1,0 +1,129 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>Recepty a katalóg liekov</h1>
+      <p class="subtitle">Prehľad vystavených receptov a vyhľadávanie v registrovaných liekoch ŠÚKL</p>
+    </div>
+    <a routerLink="/examinations" class="btn-primary">+ Nový predpis z vyšetrenia</a>
+  </div>
+
+  <!-- Prepínanie záložiek -->
+  <div class="tabs">
+    <button
+      type="button"
+      class="tab"
+      [class.active]="activeTab() === 'prescriptions'"
+      (click)="activeTab.set('prescriptions')">
+      Vystavené recepty ({{ recentPrescriptions().length }})
+    </button>
+    <button
+      type="button"
+      class="tab"
+      [class.active]="activeTab() === 'catalogue'"
+      (click)="activeTab.set('catalogue')">
+      Katalóg liekov (ŠÚKL)
+    </button>
+  </div>
+
+  @if (activeTab() === 'prescriptions') {
+    <section class="card">
+      @if (loadingPrescriptions()) {
+        <p class="empty-state">Načítavam vystavené recepty...</p>
+      } @else {
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+            <tr>
+              <th>Recept #</th>
+              <th>Dátum vystavenia</th>
+              <th>Platný do</th>
+              <th>Predpísané lieky</th>
+              <th>Poznámka</th>
+              <th></th>
+            </tr>
+            </thead>
+            <tbody>
+              @for (p of recentPrescriptions(); track p.id) {
+                <tr>
+                  <td><strong>#{{ p.id }}</strong></td>
+                  <td>{{ p.issuedAt | date:'dd.MM.yyyy HH:mm' }}</td>
+                  <td>{{ p.validUntil | date:'dd.MM.yyyy' }}</td>
+                  <td>
+                    @for (it of p.items; track it.medication.id) {
+                      <div class="med-line">
+                        <strong>{{ it.medication.name }}</strong>
+                        @if (it.medication.supplement) { <span> — {{ it.medication.supplement }}</span> }
+                        <span class="pill-info">{{ it.packageCount }} ks • {{ it.dosage }}</span>
+                      </div>
+                    }
+                  </td>
+                  <td>{{ p.note || '-' }}</td>
+                  <td class="text-right">
+                    <a [routerLink]="['/examinations', p.examinationId, 'prescriptions']" class="btn-secondary">
+                      Otvoriť predpis
+                    </a>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="empty-state">Zatiaľ neboli vystavené žiadne recepty.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+  }
+
+  @if (activeTab() === 'catalogue') {
+    <section class="card">
+      <div class="form-group">
+        <label for="cat-search">Vyhľadať liek podľa názvu, účinnej látky, ATC kódu alebo ŠÚKL kódu</label>
+        <input
+          id="cat-search"
+          type="text"
+          class="form-control"
+          placeholder="Zadajte aspoň 2 znaky, napr. Paracetamol, Ibuprofen, N02BE01..."
+          (input)="onSearchMedications($any($event.target).value)"
+        />
+      </div>
+
+      @if (searchingMeds()) {
+        <p class="empty-state">Vyhľadávam v katalógu ŠÚKL...</p>
+      }
+
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+          <tr>
+            <th>ŠÚKL kód</th>
+            <th>Názov lieku</th>
+            <th>Doplnok (balenie, forma)</th>
+            <th>Účinná látka (ATC)</th>
+            <th>Výdaj</th>
+          </tr>
+          </thead>
+          <tbody>
+            @for (med of medications(); track med.id) {
+              <tr>
+                <td><strong>{{ med.suklCode }}</strong></td>
+                <td>{{ med.name }}</td>
+                <td>{{ med.supplement || '-' }}</td>
+                <td>{{ med.atcNameSk || '-' }} <small>({{ med.atcCode || '-' }})</small></td>
+                <td><span class="badge">{{ med.dispensingMode || '-' }}</span></td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty-state">
+                  {{ searched() ? 'Nenašli sa žiadne zodpovedajúce lieky.' : 'Zadajte hľadaný výraz do vyhľadávacieho poľa vyššie.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</div>
+

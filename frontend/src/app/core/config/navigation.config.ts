@@ -74,8 +74,8 @@ export const NAVIGATION_ITEMS: NavigationItem[] = [
     roles: ['PHARMACIST']
   },
   {
-    label: 'Zoznam liekov',
-    path: '/pharmacy/medications',
+    label: 'Sklad liekov',
+    path: '/pharmacy/stock',
     roles: ['PHARMACIST']
   },
   {

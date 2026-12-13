@@ -36,6 +36,20 @@ export const routes: Routes = [
         component: Dashboard
       },
       {
+        path: 'prescriptions',
+        loadComponent: () => import('./features/prescriptions/prescriptions-page/prescriptions-page')
+          .then(m => m.PrescriptionsPage),
+        canActivate: [roleGuard],
+        data: { roles: ['DOCTOR', 'NURSE', 'PHARMACIST', 'ADMIN'] }
+      },
+      {
+        path: 'examinations/:examinationId/prescriptions',
+        loadComponent: () => import('./features/prescriptions/prescription-form/prescription-form')
+          .then(m => m.PrescriptionForm),
+        canActivate: [roleGuard],
+        data: { roles: ['DOCTOR', 'NURSE', 'PHARMACIST'] }
+      },
+      {
         path: 'appointments',
         component: Appointments,
         canActivate: [roleGuard],
@@ -139,6 +153,25 @@ export const routes: Routes = [
         path: '',
         redirectTo: 'dashboard',
         pathMatch: 'full'
+      },
+      {
+        path: 'pharmacy/dispensing',
+        loadComponent: () => import('./features/pharmacy/dispensing/dispensing').then(m => m.Dispensing),
+        canActivate: [roleGuard],
+        data: { roles: ['PHARMACIST'] }
+      },
+      {
+        path: 'pharmacy/stock',
+        loadComponent: () => import('./features/pharmacy/stock/medication-stock').then(m => m.MedicationStock),
+        canActivate: [roleGuard],
+        data: { roles: ['PHARMACIST', 'ADMIN'] }
+      },
+      {
+        path: 'portal/prescriptions',
+        loadComponent: () => import('./features/prescriptions/my-prescriptions/my-prescriptions')
+          .then(m => m.MyPrescriptions),
+        canActivate: [roleGuard],
+        data: { roles: ['PATIENT'] }
       }
     ]
   },

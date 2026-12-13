@@ -1,0 +1,228 @@
+<div class="page-container">
+  <!-- Hlavička s kontextom pacienta -->
+  <div class="page-header">
+    <div>
+      <h1>Predpis liekov</h1>
+      @if (examination(); as exam) {
+        <p class="subtitle">
+          @if (patient(); as p) {
+            Pacient: <strong>{{ p.firstName }} {{ p.lastName }}</strong> •
+          }
+          Vyšetrenie zo dňa {{ exam.examinedAt | date:'dd.MM.yyyy HH:mm' }}
+        </p>
+      }
+    </div>
+    <div class="header-actions">
+      @if (patient(); as p) {
+        <a [routerLink]="['/patients', p.id]" class="btn-secondary">Karta pacienta</a>
+      }
+      <a routerLink="/examinations" class="btn-secondary">Späť na vyšetrenia</a>
+    </div>
+  </div>
+
+  <!-- Alergie pacienta (v rovnakom štýle ako v detaile pacienta) -->
+  @if (patient()?.allergies) {
+    <div class="allergy-banner">
+      <strong>Alergie a kontraindikácie:</strong> {{ patient()?.allergies }}
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert alert-error">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="alert alert-success">{{ successMessage() }}</div>
+  }
+
+  <!-- Karta pridania lieku zo SÚKL -->
+  <section class="card">
+    <h2>Vyhľadanie lieku (ŠÚKL)</h2>
+    <p class="card-desc">Vyhľadávajte podľa obchodného názvu, účinnej látky, ATC skupiny alebo ŠÚKL kódu.</p>
+
+    <div class="form-group">
+      <label for="med-search">Liek alebo účinná látka</label>
+      <input
+        id="med-search"
+        type="text"
+        class="form-control"
+        placeholder="Napr. Paracetamol, Abasaglar, Amoksiklav, 0018A..."
+        [value]="searchQuery()"
+        (input)="onSearch($any($event.target).value)"
+      />
+
+      @if (searchResults().length > 0 && !selectedMedication()) {
+        <ul class="search-dropdown">
+          @for (med of searchResults(); track med.id) {
+            <li>
+              <button type="button" class="dropdown-item" (click)="selectMedication(med)">
+                <div class="med-header">
+                  <span class="med-name">
+                    {{ med.name }}
+                    @if (hasAllergyConflict(med)) {
+                      <span class="badge-allergy">⚠ Alergia pacienta</span>
+                    }
+                  </span>
+                  <span class="med-badges">
+                    <span class="badge">ŠÚKL: {{ med.suklCode }}</span>
+                    @if (med.dispensingMode) {
+                      <span class="badge badge-blue">Výdaj: {{ med.dispensingMode }}</span>
+                    }
+                  </span>
+                </div>
+                @if (med.supplement) {
+                  <div class="med-supplement">{{ med.supplement }}</div>
+                }
+                @if (med.atcNameSk || med.atcCode) {
+                  <div class="med-atc">
+                    Účinná látka: {{ med.atcNameSk || 'neuvedená' }} ({{ med.atcCode || '-' }})
+                  </div>
+                }
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
+    @if (selectedMedication(); as med) {
+      <div class="selected-card">
+        <div class="selected-info">
+          <div class="selected-title">
+            <strong>{{ med.name }}</strong>
+            @if (med.supplement) { <span> — {{ med.supplement }}</span> }
+          </div>
+          <div class="med-atc">
+            Účinná látka: {{ med.atcNameSk || 'neuvedená' }} ({{ med.atcCode || '-' }}) • ŠÚKL: {{ med.suklCode }} • Výdaj: {{ med.dispensingMode || '-' }}
+          </div>
+        </div>
+        <button type="button" class="btn-secondary" (click)="clearSelection()">Zmeniť liek</button>
+      </div>
+
+      @if (hasAllergyConflict(med)) {
+        <div class="alert alert-error">
+          <strong>Pozor na možnú alergiu!</strong> Vybraný liek alebo účinná látka sa zhoduje so záznamom v alergiách pacienta ({{ patient()?.allergies }}).
+        </div>
+      }
+
+      <form [formGroup]="itemForm" (ngSubmit)="addDraftItem()" class="item-form">
+        <div class="form-group">
+          <label for="dosage">Dávkovanie *</label>
+          <input id="dosage" type="text" class="form-control" formControlName="dosage" placeholder="napr. 1-0-1 po jedle" />
+          <div class="quick-pills">
+            <button type="button" class="pill" (click)="setQuickDosage('1-0-0 ráno')">1-0-0</button>
+            <button type="button" class="pill" (click)="setQuickDosage('1-0-1 ráno a večer')">1-0-1</button>
+            <button type="button" class="pill" (click)="setQuickDosage('1-1-1 každých 8 hodín')">1-1-1</button>
+            <button type="button" class="pill" (click)="setQuickDosage('Podľa potreby pri bolesti/teplote')">Podľa potreby</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="packageCount">Počet balení *</label>
+          <input id="packageCount" type="number" min="1" max="12" class="form-control" formControlName="packageCount" />
+        </div>
+
+        <div class="form-group">
+          <label for="instructions">Pokyny pre pacienta / lekáreň</label>
+          <input id="instructions" type="text" class="form-control" formControlName="instructions" placeholder="Voliteľné (napr. zapiť dostatočným množstvom vody)" />
+        </div>
+
+        <div class="form-action">
+          <button type="submit" class="btn-primary" [disabled]="itemForm.invalid">+ Pridať na recept</button>
+        </div>
+      </form>
+    }
+
+    @if (draftItems().length > 0) {
+      <div class="draft-section">
+        <h3>Položky pripravovaného receptu ({{ draftItems().length }})</h3>
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+            <tr>
+              <th>Liek a balenie (doplnok)</th>
+              <th>Účinná látka</th>
+              <th>Dávkovanie</th>
+              <th>Balení</th>
+              <th>Pokyny</th>
+              <th></th>
+            </tr>
+            </thead>
+            <tbody>
+              @for (item of draftItems(); track item.medication.id) {
+                <tr>
+                  <td>
+                    <strong>{{ item.medication.name }}</strong><br />
+                    <small class="text-muted">{{ item.medication.supplement }} ({{ item.medication.suklCode }})</small>
+                  </td>
+                  <td>{{ item.medication.atcNameSk || '-' }} <small>({{ item.medication.atcCode || '-' }})</small></td>
+                  <td>{{ item.dosage }}</td>
+                  <td>{{ item.packageCount }} ks</td>
+                  <td>{{ item.instructions || '-' }}</td>
+                  <td class="text-right">
+                    <button type="button" class="btn-danger" (click)="removeDraftItem(item.medication.id)">Odstrániť</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <form [formGroup]="prescriptionForm" (ngSubmit)="submitPrescription()" class="submit-footer">
+          <div class="form-group">
+            <label for="validUntil">Platnosť receptu do *</label>
+            <input id="validUntil" type="date" class="form-control" formControlName="validUntil" />
+          </div>
+
+          <div class="form-group grow">
+            <label for="note">Poznámka k receptu</label>
+            <input id="note" type="text" class="form-control" formControlName="note" placeholder="Voliteľná poznámka..." />
+          </div>
+
+          <button type="submit" class="btn-primary" [disabled]="submitting() || prescriptionForm.invalid">
+            {{ submitting() ? 'Vystavujem recept...' : 'Vystaviť recept' }}
+          </button>
+        </form>
+      </div>
+    }
+  </section>
+
+  <!-- Už vystavené recepty -->
+  <section class="card mt-24">
+    <h2>Vystavené recepty v rámci vyšetrenia ({{ prescriptions().length }})</h2>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+        <tr>
+          <th>Dátum vystavenia</th>
+          <th>Platný do</th>
+          <th>Predpísané lieky (Názov + doplnok)</th>
+          <th>Poznámka</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (p of prescriptions(); track p.id) {
+            <tr>
+              <td>{{ p.issuedAt | date:'dd.MM.yyyy HH:mm' }}</td>
+              <td>{{ p.validUntil | date:'dd.MM.yyyy' }}</td>
+              <td>
+                @for (it of p.items; track it.medication.id) {
+                  <div class="issued-item">
+                    <strong>{{ it.medication.name }}</strong>
+                    @if (it.medication.supplement) { <span> — {{ it.medication.supplement }}</span> }
+                    <span class="item-meta">({{ it.packageCount }} ks • {{ it.dosage }})</span>
+                  </div>
+                }
+              </td>
+              <td>{{ p.note || '-' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="empty-state">K tomuto vyšetreniu zatiaľ neboli vystavené žiadne recepty.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
