@@ -1,0 +1,74 @@
+.page-container { padding: 24px 32px; max-width: 1200px; }
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.page-header h1 { margin: 0; font-size: 28px; font-weight: 600; color: #1E293B; }
+.subtitle { margin: 4px 0 0; font-size: 14px; color: #64748B; }
+
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tab {
+  background: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  color: #64748B;
+  padding: 9px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.tab.active {
+  background: #2563EB;
+  border-color: #2563EB;
+  color: #FFFFFF;
+}
+
+.card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 24px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+label { font-size: 13px; font-weight: 600; color: #1E293B; }
+.form-control { padding: 9px 12px; border: 1px solid #E2E8F0; border-radius: 6px; font-size: 14px; }
+.form-control:focus { outline: none; border-color: #2563EB; }
+
+.table-wrapper { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.data-table th, .data-table td { text-align: left; padding: 11px 12px; border-bottom: 1px solid #E2E8F0; vertical-align: top; }
+.data-table th { background: #F8FAFC; color: #64748B; font-weight: 600; font-size: 12px; text-transform: uppercase; }
+
+.med-line { margin-bottom: 6px; }
+.pill-info { margin-left: 6px; font-size: 12px; color: #2563EB; font-weight: 500; }
+.badge { font-size: 12px; background: #F1F5F9; color: #475569; padding: 2px 8px; border-radius: 4px; }
+
+.btn-primary {
+  display: inline-block;
+  white-space: nowrap;
+  background: #2563EB;
+  color: #FFFFFF;
+  padding: 10px 16px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+}
+.btn-primary:hover { background: #1E40AF; }
+
+.text-right {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.btn-secondary {
+  display: inline-block;
+  white-space: nowrap;
+  background: #FFFFFF;
+  color: #1E293B;
+  border: 1px solid #E2E8F0;
+  padding: 6px 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.btn-secondary:hover {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+}
+
+.empty-state { text-align: center; color: #64748B; padding: 24px; }

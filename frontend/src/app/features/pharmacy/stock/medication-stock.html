@@ -1,0 +1,90 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>Sklad liekov</h1>
+      <p class="subtitle">Evidencia skladových zásob nemocničnej lekárne a naskladnenie zo ŠÚKL katalógu</p>
+    </div>
+  </div>
+
+  @if (message()) {
+    <div class="alert alert-success">{{ message() }}</div>
+  }
+
+  <section class="card">
+    <div class="filter-bar">
+      <div class="form-group grow">
+        <label for="stock-search">Vyhľadať liek na naskladnenie (názov, účinná látka alebo ŠÚKL kód)</label>
+        <input
+          id="stock-search"
+          type="text"
+          class="form-control"
+          placeholder="Napr. Ataralgin, Abilify, Paracetamol..."
+          [value]="searchQuery()"
+          (input)="onSearch($any($event.target).value)"
+        />
+      </div>
+
+      <label class="checkbox-label">
+        <input
+          type="checkbox"
+          [checked]="inStockOnly()"
+          (change)="toggleInStockOnly($any($event.target).checked)"
+        />
+        Zobraziť len lieky na sklade (> 0 ks)
+      </label>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead>
+        <tr>
+          <th>ŠÚKL kód</th>
+          <th>Názov lieku a balenie (doplnok)</th>
+          <th>Účinná látka (ATC)</th>
+          <th>Na sklade</th>
+          <th class="text-right">Naskladniť</th>
+        </tr>
+        </thead>
+        <tbody>
+          @for (med of medications(); track med.id) {
+            <tr>
+              <td><strong>{{ med.suklCode }}</strong></td>
+              <td>
+                <strong>{{ med.name }}</strong>
+                @if (med.supplement) { <div class="text-muted small">{{ med.supplement }}</div> }
+              </td>
+              <td>{{ med.atcNameSk || '-' }} <small>({{ med.atcCode || '-' }})</small></td>
+              <td>
+                <span class="stock-badge" [class.has-stock]="(med.stockQuantity ?? 0) > 0">
+                  {{ med.stockQuantity ?? 0 }} ks
+                </span>
+              </td>
+              <td class="text-right">
+                <div class="stock-actions">
+                  <button type="button" class="btn-secondary" (click)="addStock(med, 5)">+5 ks</button>
+                  <button type="button" class="btn-secondary" (click)="addStock(med, 20)">+20 ks</button>
+                  @if ((med.stockQuantity ?? 0) > 0) {
+                    <button type="button" class="btn-danger" (click)="addStock(med, -1)">-1</button>
+                  }
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="empty-state">
+                @if (loading()) {
+                  Načítavam...
+                } @else if (inStockOnly()) {
+                  Momentálne nemáte na sklade žiadne lieky. Odškrtnite filter alebo vyhľadajte liek vyššie a naskladnite ho.
+                } @else {
+                  Nenašli sa žiadne zodpovedajúce lieky v katalógu ŠÚKL.
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+

@@ -1,0 +1,104 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1>Výdaj liekov</h1>
+      <p class="subtitle">Spracovanie lekárskych predpisov a kontrola dostupnosti na sklade lekárne</p>
+    </div>
+    <a routerLink="/pharmacy/stock" class="btn-secondary">Prejsť do skladu liekov →</a>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-error">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="alert alert-success">{{ successMessage() }}</div>
+  }
+
+  <div class="tabs">
+    <button type="button" class="tab" [class.active]="filterStatus() === 'ACTIVE'" (click)="filterStatus.set('ACTIVE')">
+      Čakajú na výdaj
+    </button>
+    <button type="button" class="tab" [class.active]="filterStatus() === 'DISPENSED'" (click)="filterStatus.set('DISPENSED')">
+      Vydané recepty
+    </button>
+    <button type="button" class="tab" [class.active]="filterStatus() === 'ALL'" (click)="filterStatus.set('ALL')">
+      Všetky ({{ prescriptions().length }})
+    </button>
+  </div>
+
+  <section class="card">
+    @if (loading()) {
+      <p class="empty-state">Načítavam recepty...</p>
+    } @else {
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+          <tr>
+            <th>Recept</th>
+            <th>Vystavený / Platný do</th>
+            <th>Predpísané lieky a dostupnosť na sklade</th>
+            <th>Stav</th>
+            <th class="text-right">Akcia</th>
+          </tr>
+          </thead>
+          <tbody>
+            @for (p of filteredPrescriptions(); track p.id) {
+              <tr>
+                <td><strong>#{{ p.id }}</strong></td>
+                <td>
+                  <div>{{ p.issuedAt | date:'dd.MM.yyyy HH:mm' }}</div>
+                  <small class="text-muted">Platí do: {{ p.validUntil | date:'dd.MM.yyyy' }}</small>
+                </td>
+                <td>
+                  @for (it of p.items; track it.medication.id) {
+                    <div class="med-row">
+                      <div>
+                        <strong>{{ it.medication.name }}</strong>
+                        @if (it.medication.supplement) { <span> — {{ it.medication.supplement }}</span> }
+                        <span class="dosage">({{ it.packageCount }} ks • {{ it.dosage }})</span>
+                      </div>
+                      <span
+                        class="stock-pill"
+                        [class.stock-ok]="(it.medication.stockQuantity ?? 0) >= it.packageCount"
+                        [class.stock-low]="(it.medication.stockQuantity ?? 0) < it.packageCount">
+                        Sklad: {{ it.medication.stockQuantity ?? 0 }} ks
+                      </span>
+                    </div>
+                  }
+                </td>
+                <td>
+                  @if (p.status === 'ACTIVE') {
+                    <span class="status-badge status-active">Čaká na výdaj</span>
+                  } @else if (p.status === 'DISPENSED') {
+                    <span class="status-badge status-dispensed">Vydaný</span>
+                  } @else {
+                    <span class="status-badge">{{ p.status }}</span>
+                  }
+                </td>
+                <td class="text-right">
+                  @if (p.status === 'ACTIVE') {
+                    <button
+                      type="button"
+                      class="btn-primary"
+                      [disabled]="!canDispense(p) || processingId() === p.id"
+                      [title]="canDispense(p) ? 'Vydať lieky pacientovi' : 'Nedostatok balení na sklade'"
+                      (click)="dispense(p)">
+                      {{ processingId() === p.id ? 'Vydávam...' : 'Vydať lieky' }}
+                    </button>
+                  } @else {
+                    <span class="text-muted small">{{ p.dispensedAt | date:'dd.MM.yyyy HH:mm' }}</span>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty-state">Žiadne recepty v tejto kategórii.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
+
